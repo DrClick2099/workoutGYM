@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Dashboard – Workout Fitness Center</title>
+<meta name="description" content="Panel de socio de Workout Fitness Center. Consulta tu rutina, pagos y progreso.">
+<link rel="stylesheet" href="css/main.css">
+<style>
+/* ── Dashboard Specific ── */
+.profile-hero {
+  background: linear-gradient(135deg, var(--bg-secondary) 0%, rgba(232,50,26,0.08) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.profile-hero::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light), transparent);
+}
+.profile-info { flex: 1; }
+.profile-name { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.profile-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.profile-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg-glass); border: 1px solid var(--border);
+  padding: 5px 12px; border-radius: 999px;
+  font-size: 0.8rem; color: var(--text-secondary);
+}
+.profile-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Weight reminder banner */
+.reminder-banner {
+  background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.05));
+  border: 1px solid rgba(245,158,11,0.35);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  animation: pulse-warning 2s infinite;
+}
+@keyframes pulse-warning {
+  0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.2); }
+  50%      { box-shadow: 0 0 0 8px rgba(245,158,11,0); }
+}
+.reminder-icon { font-size: 2rem; flex-shrink: 0; }
+.reminder-text { flex: 1; }
+.reminder-title { font-weight: 700; color: var(--warning); }
+.reminder-sub { font-size: 0.85rem; color: var(--text-secondary); }
+
+/* QR display */
+.qr-section {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 16px; padding: 16px;
+}
+.qr-box {
+  background: #fff; padding: 16px; border-radius: var(--radius-lg);
+  display: inline-block;
+}
+.qr-label { font-size: 0.85rem; color: var(--text-secondary); text-align: center; }
+
+/* Routine table */
+.routine-day {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.routine-day-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+.routine-day-name { font-weight: 700; font-size: 0.9rem; text-transform: capitalize; }
+.routine-day-count { font-size: 0.78rem; color: var(--text-muted); }
+.routine-day-body { padding: 0; display: none; }
+.routine-day-body.open { display: block; }
+.exercise-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+  align-items: center;
+  gap: 8px;
+}
+.exercise-row:last-child { border-bottom: none; }
+.exercise-row:hover { background: var(--bg-glass); }
+.exercise-name { font-weight: 600; }
+.exercise-meta { color: var(--text-secondary); font-size: 0.82rem; }
+.exercise-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--accent-glow-lg); border: 1px solid var(--border-accent);
+  padding: 3px 8px; border-radius: 999px;
+  font-size: 0.76rem; color: var(--accent); font-weight: 600;
+}
+.rest-day {
+  padding: 20px 18px;
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+/* Payment calendar */
+.payment-month {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px;
+}
+.payment-month-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.payment-month-name { font-weight: 700; }
+.payment-detail {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; border-radius: var(--radius-md);
+  background: var(--bg-secondary); font-size: 0.88rem;
+}
+.payment-detail-icon { font-size: 1.5rem; }
+.payment-detail-info { flex: 1; }
+.payment-detail-amount { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color: var(--accent); }
+
+/* Weight logger */
+.weight-log-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 24px; }
+.motivation-quote {
+  background: linear-gradient(135deg, var(--bg-secondary), rgba(232,50,26,0.05));
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  margin-bottom: 20px;
+  font-style: italic;
+  color: var(--text-secondary);
+  position: relative;
+}
+.motivation-quote::before {
+  content: '"'; position: absolute; top: 8px; left: 14px;
+  font-size: 3rem; color: var(--accent); opacity: 0.4;
+  font-family:'Bebas Neue',sans-serif; line-height: 1;
+}
+.motivation-text { padding-left: 24px; }
+
+/* Attendance list */
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.att-day {
+  background: var(--bg-secondary); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 10px;
+  text-align: center; font-size: 0.82rem;
+}
+.att-day.today { border-color: var(--success); background: rgba(34,197,94,0.08); }
+.att-day-date { font-weight: 600; color: var(--text-primary); }
+.att-day-time { font-size: 0.75rem; color: var(--text-muted); }
+
+@media (max-width:700px) {
+  .profile-hero { flex-direction: column; text-align: center; }
+  .profile-meta { justify-content: center; }
+  .profile-actions { justify-content: center; }
+  .exercise-row { grid-template-columns: 2fr 1fr; }
+  .exercise-row .exercise-meta:nth-child(4) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo" style="padding:4px 0;">
+      <img src="assets/logo.png" alt="Workout Fitness Center" style="height:48px;width:auto;max-width:170px;object-fit:contain;display:block;" onerror="this.outerHTML='<span style=\'font-family:Bebas Neue,sans-serif;font-size:1.4rem\'>WORK<span style=\'color:var(--accent)\'>OUT</span></span>'">
+    </div>
+    <nav class="sidebar-nav">
+      <div class="section-label" style="padding:0 4px;margin-bottom:8px;">Panel Socio</div>
+      <a href="#" class="sidebar-link active" data-tab="overview">
+        <span class="icon">🏠</span> Inicio
+      </a>
+      <a href="#" class="sidebar-link" data-tab="routine">
+        <span class="icon">📋</span> Mi Rutina
+      </a>
+      <a href="#" class="sidebar-link" data-tab="progress">
+        <span class="icon">📊</span> Mi Progreso
+      </a>
+      <a href="#" class="sidebar-link" data-tab="payments">
+        <span class="icon">💳</span> Mis Pagos
+      </a>
+      <a href="#" class="sidebar-link" data-tab="attendance">
+        <span class="icon">📅</span> Asistencias
+      </a>
+      <a href="#" class="sidebar-link" data-tab="qr">
+        <span class="icon">📱</span> Mi QR
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sidebar-user-badge" style="margin-bottom:12px;"></div>
+      <a href="index.html" class="btn btn-outline btn-sm btn-full" style="margin-bottom:8px;">🏠 Inicio</a>
+      <button class="btn btn-ghost btn-sm btn-full btn-logout">🚪 Cerrar Sesión</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <!-- Mobile header -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+      <button id="sidebar-toggle" style="display:none;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;color:var(--text-primary);font-size:1.2rem;" aria-label="Menú">☰</button>
+      <div id="page-breadcrumb" style="font-size:0.85rem;color:var(--text-muted);">Dashboard › <span id="bc-current">Inicio</span></div>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div class="tab-panel active" id="tab-overview">
+      <!-- Profile hero -->
+      <div class="profile-hero" id="profile-hero">
+        <div id="profile-avatar-wrap"></div>
+        <div class="profile-info">
+          <div class="profile-name" id="profile-name">Cargando…</div>
+          <div class="profile-meta" id="profile-meta"></div>
+        </div>
+        <div class="profile-actions">
+          <button class="btn btn-primary btn-sm" onclick="showTab('qr')">📱 Ver QR</button>
+        </div>
+      </div>
+
+      <!-- Weight reminder (shown when 15+ days) -->
+      <div class="reminder-banner" id="reminder-banner" style="display:none;">
+        <div class="reminder-icon">⚖️</div>
+        <div class="reminder-text">
+          <div class="reminder-title">¡Hora de pesarte! 📏</div>
+          <div class="reminder-sub" id="reminder-sub">Han pasado X días desde tu último registro de peso. ¡Registra tu progreso!</div>
+        </div>
+        <button class="btn btn-sm" style="background:var(--warning);color:#000;white-space:nowrap;" onclick="showTab('progress')">Registrar Peso →</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="overview-stats"></div>
+
+      <!-- Motivation -->
+      <div class="motivation-quote">
+        <div class="motivation-text" id="motivation-text"></div>
+      </div>
+
+      <!-- Quick links -->
+      <div class="grid-2">
+        <div class="card" style="cursor:pointer;" onclick="showTab('routine')">
+          <div style="font-size:2rem;margin-bottom:8px;">📋</div>
+          <div style="font-weight:700;margin-bottom:4px;">Mi Rutina de Hoy</div>
+          <div style="font-size:0.85rem;color:var(--text-secondary);">Ver ejercicios del día</div>
+        </div>
+        <div class="card" style="cursor:pointer;" onclick="showTab('progress')">
+          <div style="font-size:2rem;margin-bottom:8px;">📊</div>
+          <div style="font-weight:700;margin-bottom:4px;">Mi Progreso</div>
+          <div style="font-size:0.85rem;color:var(--text-secondary);">Gráfica de peso y medidas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROUTINE TAB -->
+    <div class="tab-panel" id="tab-routine">
+      <div class="page-header">
+        <div>
+          <div class="page-title">📋 Mi Rutina</div>
+          <div class="page-subtitle" id="routine-name-sub">Cargando rutina…</div>
+        </div>
+      </div>
+      <div id="routine-container">
+        <div style="text-align:center;padding:60px;color:var(--text-muted);">
+          <div style="font-size:3rem;margin-bottom:12px;">💪</div>
+          <p>Tu coach aún no ha asignado una rutina. Pronto estará lista.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS TAB -->
+    <div class="tab-panel" id="tab-progress">
+      <div class="page-header">
+        <div>
+          <div class="page-title">📊 Mi Progreso</div>
+          <div class="page-subtitle">Seguimiento de peso cada 15 días</div>
+        </div>
+      </div>
+      <div class="motivation-quote" style="margin-bottom:20px;">
+        <div class="motivation-text" id="progress-motivation"></div>
+      </div>
+      <div class="card mb-24">
+        <div style="font-weight:700;margin-bottom:16px;">Registrar Peso Hoy</div>
+        <div class="weight-log-row">
+          <div class="form-group" style="flex:1;">
+            <label for="new-weight">Peso actual (kg)</label>
+            <input class="form-control" type="number" id="new-weight" step="0.1" min="30" max="300" placeholder="Ej. 75.5">
+          </div>
+          <button class="btn btn-primary" onclick="logWeight()">✅ Guardar</button>
+        </div>
+        <div id="weight-status" style="font-size:0.85rem;color:var(--text-secondary);"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:16px;">Evolución de Peso</div>
+        <canvas id="weight-chart" height="100"></canvas>
+        <div id="weight-records-list" style="margin-top:20px;"></div>
+      </div>
+    </div>
+
+    <!-- PAYMENTS TAB -->
+    <div class="tab-panel" id="tab-payments">
+      <div class="page-header">
+        <div>
+          <div class="page-title">💳 Calendario de Pagos</div>
+          <div class="page-subtitle">Historial y próximos vencimientos</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="payment-stats" style="margin-bottom:24px;"></div>
+      <div id="payment-list"></div>
+    </div>
+
+    <!-- ATTENDANCE TAB -->
+    <div class="tab-panel" id="tab-attendance">
+      <div class="page-header">
+        <div>
+          <div class="page-title">📅 Mis Asistencias</div>
+          <div class="page-subtitle">Historial de visitas al gimnasio</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="att-stats" style="margin-bottom:24px;"></div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:16px;">Últimas visitas</div>
+        <div class="att-grid" id="att-list"></div>
+      </div>
+    </div>
+
+    <!-- QR TAB -->
+    <div class="tab-panel" id="tab-qr">
+      <div class="page-header">
+        <div>
+          <div class="page-title">📱 Mi Código QR</div>
+          <div class="page-subtitle">Escanéalo en la entrada del gimnasio</div>
+        </div>
+      </div>
+      <div style="max-width:400px;margin:0 auto;">
+        <div class="card" style="text-align:center;">
+          <div style="font-size:2.5rem;margin-bottom:12px;">📱</div>
+          <h2 style="margin-bottom:6px;" id="qr-user-name">Tu nombre</h2>
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px;">Presenta este QR en la entrada o recepción</p>
+          <div class="qr-box" id="qr-container" style="margin:0 auto 20px;display:inline-block;"></div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;" id="qr-member-id"></p>
+          <div style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:var(--radius-md);padding:12px;margin-top:16px;">
+            <p style="font-size:0.85rem;color:var(--success);">✅ Socio Activo — Acceso Habilitado</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div style="font-weight:700;margin-bottom:12px;">¿Cómo funciona?</div>
+          <ol style="color:var(--text-secondary);font-size:0.88rem;padding-left:20px;line-height:2;">
+            <li>Muestra este QR en la entrada o recepción</li>
+            <li>El staff escanea tu código con la tablet</li>
+            <li>¡Acceso registrado automáticamente! ✅</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODALS & LIBS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  const user = Auth.requireMember();
+  if (!user) throw new Error('Unauthorized');
+
+  let weightChart = null;
+  let qrGenerated = false;
+
+  // ── Setup layout
+  setupSidebarToggle();
+  setupLogoutBtn();
+  renderUserBadge(user, 'sidebar-user-badge');
+
+  // Mobile toggle visibility
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  if (window.innerWidth <= 900) toggleBtn.style.display = 'block';
+  window.addEventListener('resize', () => {
+    toggleBtn.style.display = window.innerWidth <= 900 ? 'block' : 'none';
+  });
+
+  // ── TAB NAVIGATION
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    document.getElementById(`tab-${name}`).classList.add('active');
+    const link = document.querySelector(`[data-tab="${name}"]`);
+    if (link) link.classList.add('active');
+    const labels = { overview:'Inicio', routine:'Mi Rutina', progress:'Mi Progreso', payments:'Mis Pagos', attendance:'Asistencias', qr:'Mi QR' };
+    document.getElementById('bc-current').textContent = labels[name] || name;
+    if (name === 'progress') renderProgressChart();
+    if (name === 'qr' && !qrGenerated) renderQR();
+  }
+
+  document.querySelectorAll('.sidebar-link[data-tab]').forEach(link => {
+    link.addEventListener('click', e => { e.preventDefault(); showTab(link.dataset.tab); });
+  });
+
+  // ── OVERVIEW
+  function renderOverview() {
+    // Profile
+    document.getElementById('profile-avatar-wrap').innerHTML = avatarHTML(user, 'avatar-xl');
+    document.getElementById('profile-name').textContent = user.fullName;
+    const since  = daysSince(user.memberSince);
+    const lastW  = Weights.last(user.id);
+    const lastWD = lastW ? daysSince(lastW.date) : 999;
+
+    document.getElementById('profile-meta').innerHTML = `
+      <span class="profile-tag">🎯 ${getObjectiveLabel(user.objective)}</span>
+      <span class="profile-tag">📅 Socio desde ${formatDateShort(user.memberSince)}</span>
+      <span class="profile-tag">💪 ${since} días entrenando</span>
+      <span class="profile-tag" style="color:${user.paymentMethod==='tarjeta'?'var(--info)':'var(--success)'}">
+        ${user.paymentMethod === 'tarjeta' ? '💳 Tarjeta' : '💵 Efectivo'}
+      </span>`;
+
+    // Reminder
+    if (lastWD >= 15) {
+      document.getElementById('reminder-banner').style.display = 'flex';
+      document.getElementById('reminder-sub').textContent =
+        lastWD >= 999
+          ? '¡Aún no has registrado tu peso inicial! Hazlo ahora para comenzar tu seguimiento.'
+          : `Han pasado ${lastWD} días desde tu último pesaje (${formatDateShort(lastW.date)}). ¡Toma nota de tu progreso!`;
+    }
+
+    // Stats
+    const attCount = Attendance.forUser(user.id).length;
+    const attMonth = Attendance.forUser(user.id).filter(a => daysSince(a.date) <= 30).length;
+    const payments = Payments.forUser(user.id);
+    const dPay     = daysUntil(user.nextPayment);
+
+    document.getElementById('overview-stats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-icon">⚖️</div>
+        <div class="stat-info">
+          <div class="stat-value">${lastW ? lastW.weight + ' kg' : '—'}</div>
+          <div class="stat-label">Peso Actual</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-info">
+          <div class="stat-value">${attMonth}</div>
+          <div class="stat-label">Visitas este mes</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💳</div>
+        <div class="stat-info">
+          <div class="stat-value" style="color:${dPay <= 5 ? 'var(--warning)' : 'var(--success)'}">${dPay >= 0 ? dPay + ' días' : 'Vencido'}</div>
+          <div class="stat-label">Próximo pago</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-info">
+          <div class="stat-value">${attCount}</div>
+          <div class="stat-label">Total asistencias</div>
+        </div>
+      </div>`;
+
+    document.getElementById('motivation-text').textContent = getMotivation();
+  }
+
+  // ── ROUTINE
+  function renderRoutine() {
+    const routine = Routines.forUser(user.id);
+    if (!routine) return;
+    document.getElementById('routine-name-sub').textContent = routine.name;
+    const DAYS_ES = { lunes:'Lunes', martes:'Martes', miercoles:'Miércoles', jueves:'Jueves', viernes:'Viernes', sabado:'Sábado', domingo:'Domingo' };
+    const today = new Date().toLocaleDateString('es-MX', { weekday:'long' }).toLowerCase().replace('é','e').replace('á','a').replace('ó','o');
+    const DIAS_ORDER = ['lunes','martes','miercoles','jueves','viernes','sabado','domingo'];
+
+    document.getElementById('routine-container').innerHTML = DIAS_ORDER.map(d => {
+      const exs   = routine.days[d] || [];
+      const isToday = d === today;
+      return `
+        <div class="routine-day">
+          <div class="routine-day-header" onclick="toggleDay('${d}')">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${isToday ? '<span style="background:var(--accent);color:#fff;font-size:0.7rem;padding:3px 8px;border-radius:999px;font-weight:700;">HOY</span>' : ''}
+              <span class="routine-day-name">${DAYS_ES[d]}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="routine-day-count">${exs.length} ejercicio${exs.length !== 1 ? 's' : ''}</span>
+              <span class="arrow-${d}" style="transition:transform 0.2s;">▾</span>
+            </div>
+          </div>
+          <div class="routine-day-body ${isToday ? 'open' : ''}" id="day-body-${d}">
+            ${exs.length === 0
+              ? `<div class="rest-day">🧘 Día de descanso</div>`
+              : `<div class="exercise-row" style="background:var(--bg-secondary);font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">
+                   <div>Ejercicio</div><div>Series×Reps</div><div>Descanso</div><div>Notas</div>
+                 </div>
+                 ${exs.map(ex => `
+                   <div class="exercise-row">
+                     <div class="exercise-name">${ex.exercise}</div>
+                     <div><span class="exercise-badge">${ex.sets} × ${ex.reps}</span></div>
+                     <div class="exercise-meta">⏱ ${ex.rest}</div>
+                     <div class="exercise-meta">${ex.notes || '—'}</div>
+                   </div>`).join('')}
+              `}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function toggleDay(d) {
+    const body  = document.getElementById(`day-body-${d}`);
+    const arrow = document.querySelector(`.arrow-${d}`);
+    const open  = body.classList.toggle('open');
+    if (arrow) arrow.style.transform = open ? 'rotate(180deg)' : '';
+  }
+
+  // ── PROGRESS
+  function renderProgressChart() {
+    const records = Weights.forUser(user.id);
+    document.getElementById('progress-motivation').textContent = getMotivation();
+
+    if (!records.length) {
+      document.getElementById('weight-chart').style.display = 'none';
+      document.getElementById('weight-records-list').innerHTML = '<p style="color:var(--text-muted);text-align:center;">Aún no hay registros de peso.</p>';
+      return;
+    }
+
+    const labels = records.map(r => formatDateShort(r.date));
+    const data   = records.map(r => r.weight);
+    const first  = data[0];
+    const last   = data[data.length - 1];
+    const diff   = last - first;
+
+    const lastW = records[records.length - 1];
+    const dSince = daysSince(lastW.date);
+    document.getElementById('weight-status').innerHTML = `
+      Último registro: <strong>${lastW.weight} kg</strong> (${formatDateShort(lastW.date)})
+      &nbsp;·&nbsp; ${dSince < 15 ? `Próximo recordatorio en ${15 - dSince} días` : '<strong style="color:var(--warning)">¡Es momento de pesarte!</strong>'}
+      &nbsp;·&nbsp; Cambio total: <strong style="color:${diff <= 0 ? 'var(--success)' : 'var(--warning)'}">${diff > 0 ? '+' : ''}${diff.toFixed(1)} kg</strong>`;
+
+    const ctx = document.getElementById('weight-chart').getContext('2d');
+    if (weightChart) weightChart.destroy();
+    weightChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Peso (kg)',
+          data,
+          borderColor: '#e8321a',
+          backgroundColor: 'rgba(232,50,26,0.1)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#e8321a',
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#161616',
+            borderColor: 'rgba(232,50,26,0.4)',
+            borderWidth: 1,
+            callbacks: { label: ctx => ` ${ctx.raw} kg` }
+          }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888', callback: v => `${v} kg` } }
+        }
+      }
+    });
+
+    // Records list
+    document.getElementById('weight-records-list').innerHTML = `
+      <div style="font-weight:600;margin-bottom:10px;font-size:0.85rem;color:var(--text-secondary);">HISTORIAL DE REGISTROS</div>
+      ${records.slice().reverse().map((r,i) => {
+        const prev = records[records.length - 2 - i];
+        const chg  = prev ? (r.weight - prev.weight).toFixed(1) : null;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:0.88rem;">${formatDate(r.date)}</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${chg !== null ? `<span style="font-size:0.8rem;color:${parseFloat(chg)<=0?'var(--success)':'var(--error)'};">${parseFloat(chg)>0?'+':''}${chg} kg</span>` : ''}
+            <strong>${r.weight} kg</strong>
+          </div>
+        </div>`;
+      }).join('')}`;
+  }
+
+  function logWeight() {
+    const w = parseFloat(document.getElementById('new-weight').value);
+    if (!w || w < 30 || w > 300) { showNotification('Ingresa un peso válido (30–300 kg)', 'error'); return; }
+    Weights.add({ userId: user.id, date: getTodayStr(), weight: w });
+    showNotification(`Peso registrado: ${w} kg ✅`, 'success');
+    document.getElementById('new-weight').value = '';
+    renderProgressChart();
+    renderOverview();
+  }
+
+  // ── PAYMENTS
+  function renderPayments() {
+    const pays = Payments.forUser(user.id);
+    const dPay = daysUntil(user.nextPayment);
+    const amount = user.paymentMethod === 'tarjeta' ? 389 : 350;
+
+    document.getElementById('payment-stats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-icon">💳</div>
+        <div class="stat-info">
+          <div class="stat-value">${formatCurrency(amount)}</div>
+          <div class="stat-label">Mensualidad (${user.paymentMethod})</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-info">
+          <div class="stat-value" style="color:${dPay<=5?'var(--warning)':'var(--success)'}">${dPay >= 0 ? `${dPay} días` : 'Vencido'}</div>
+          <div class="stat-label">Próximo vencimiento</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+          <div class="stat-value">${pays.length}</div>
+          <div class="stat-label">Pagos registrados</div>
+        </div>
+      </div>`;
+
+    const nextPayDate = user.nextPayment;
+    const daysLeft = daysUntil(nextPayDate);
+
+    document.getElementById('payment-list').innerHTML = `
+      <div class="payment-month">
+        <div class="payment-month-header">
+          <div class="payment-month-name">Próximo Pago</div>
+          <span class="badge ${daysLeft <= 0 ? 'badge-error' : daysLeft <= 7 ? 'badge-warning' : 'badge-success'}">${daysLeft <= 0 ? 'Vencido' : daysLeft <= 7 ? 'Por vencer' : 'Al corriente'}</span>
+        </div>
+        <div class="payment-detail">
+          <div class="payment-detail-icon">${user.paymentMethod === 'tarjeta' ? '💳' : '💵'}</div>
+          <div class="payment-detail-info">
+            <div style="font-weight:600;">Mensualidad – ${capitalizeWords(user.paymentMethod)}</div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">Vence el ${formatDate(nextPayDate)}</div>
+          </div>
+          <div class="payment-detail-amount">${formatCurrency(amount)}</div>
+        </div>
+      </div>
+      <div style="font-weight:700;margin-bottom:12px;margin-top:8px;">Historial de Pagos</div>
+      ${pays.length === 0 ? '<p style="color:var(--text-muted);">Aún no hay pagos registrados.</p>' :
+        pays.map(p => `
+          <div class="payment-month" style="margin-bottom:10px;">
+            <div class="payment-detail">
+              <div class="payment-detail-icon">✅</div>
+              <div class="payment-detail-info">
+                <div style="font-weight:600;">${p.notes || 'Mensualidad'}</div>
+                <div style="font-size:0.82rem;color:var(--text-secondary);">${formatDate(p.date)} · ${capitalizeWords(p.method)}</div>
+              </div>
+              <div class="payment-detail-amount">${formatCurrency(p.amount)}</div>
+            </div>
+          </div>`).join('')}`;
+  }
+
+  // ── ATTENDANCE
+  function renderAttendance() {
+    const all   = Attendance.forUser(user.id);
+    const month = all.filter(a => daysSince(a.date) <= 30);
+    const week  = all.filter(a => daysSince(a.date) <= 7);
+    const today = all.filter(a => a.date === getTodayStr());
+
+    document.getElementById('att-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-icon">🏆</div><div class="stat-info"><div class="stat-value">${all.length}</div><div class="stat-label">Total visitas</div></div></div>
+      <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-info"><div class="stat-value">${month.length}</div><div class="stat-label">Este mes</div></div></div>
+      <div class="stat-card"><div class="stat-icon">🔥</div><div class="stat-info"><div class="stat-value">${week.length}</div><div class="stat-label">Esta semana</div></div></div>
+      <div class="stat-card"><div class="stat-icon">${today.length > 0 ? '✅' : '⏳'}</div><div class="stat-info"><div class="stat-value">${today.length > 0 ? 'Sí' : 'No'}</div><div class="stat-label">Asististe hoy</div></div></div>`;
+
+    const recent = all.slice(0, 30);
+    document.getElementById('att-list').innerHTML = recent.length === 0
+      ? '<p style="color:var(--text-muted);">Sin asistencias registradas.</p>'
+      : recent.map(a => `
+          <div class="att-day ${a.date === getTodayStr() ? 'today' : ''}">
+            <div class="att-day-date">${formatDateShort(a.date)}</div>
+            <div class="att-day-time">${a.time || '—'}</div>
+          </div>`).join('');
+  }
+
+  // ── QR
+  function renderQR() {
+    document.getElementById('qr-user-name').textContent = user.fullName;
+    document.getElementById('qr-member-id').textContent = `ID: ${user.id}`;
+    const container = document.getElementById('qr-container');
+    container.innerHTML = '';
+    new QRCode(container, {
+      text: user.id, width: 200, height: 200,
+      colorDark: '#000000', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    qrGenerated = true;
+  }
+
+  // ── INIT
+  renderOverview();
+  renderRoutine();
+  renderPayments();
+  renderAttendance();
+</script>
+</body>
+</html>

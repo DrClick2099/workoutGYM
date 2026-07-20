@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reiniciando – Workout</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #fff; font-family: system-ui, sans-serif;
+         display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .box { text-align: center; padding: 40px; }
+  .icon { font-size: 4rem; margin-bottom: 20px; animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  h1 { font-size: 1.5rem; margin-bottom: 8px; }
+  p { color: #888; font-size: 0.9rem; }
+  .bar-outer { width: 280px; height: 4px; background: #222; border-radius: 2px; margin: 24px auto 0; overflow: hidden; }
+  .bar-fill { height: 100%; background: #e8321a; border-radius: 2px; animation: fill 1.8s ease forwards; width: 0; }
+  @keyframes fill { to { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="icon">⚙️</div>
+  <h1>Restableciendo datos demo…</h1>
+  <p>Limpiando localStorage y recargando la plataforma</p>
+  <div class="bar-outer"><div class="bar-fill"></div></div>
+</div>
+<script>
+  // Nuke ALL gym_ keys
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('gym_') || k.startsWith('workout_'));
+  keys.forEach(k => localStorage.removeItem(k));
+  // Also clear known keys by name just in case
+  ['gym_users','gym_session','gym_weights','gym_attendance','gym_routines',
+   'gym_payments','gym_products','gym_sales','gym_initialized',
+   'gym_v2','gym_v3','gym_version'].forEach(k => localStorage.removeItem(k));
+  // Redirect to login after 2 seconds
+  setTimeout(() => { window.location.href = 'login.html'; }, 2000);
+</script>
+</body>
+</html>

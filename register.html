@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Socio – Workout Fitness Center</title>
+<meta name="description" content="Regístrate como socio de Workout Fitness Center y empieza tu transformación hoy.">
+<link rel="stylesheet" href="css/main.css">
+<style>
+.reg-page { min-height:100vh; background:var(--bg-primary); padding:80px 20px 40px; }
+.reg-header {
+  text-align:center; max-width:600px; margin:0 auto 40px;
+}
+.reg-logo { margin:0 auto 20px; }
+.reg-logo img { height:44px; }
+.reg-title { font-size:2rem; font-weight:700; margin-bottom:8px; }
+.reg-subtitle { color:var(--text-secondary); font-size:0.95rem; }
+.reg-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-xl); max-width:640px; margin:0 auto; overflow:hidden; }
+
+/* Steps */
+.reg-steps {
+  display:flex; background:var(--bg-secondary); border-bottom:1px solid var(--border);
+  padding:20px 32px;
+}
+.step-item {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  gap:6px; position:relative;
+}
+.step-item:not(:last-child)::after {
+  content:''; position:absolute; top:18px; right:-50%;
+  width:100%; height:1px; background:var(--border); z-index:0;
+}
+.step-circle {
+  width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.9rem; font-weight:700;
+  background:var(--bg-input); border:2px solid var(--border);
+  color:var(--text-muted); z-index:1; transition:var(--transition);
+}
+.step-item.active .step-circle { background:var(--accent); border-color:var(--accent); color:#fff; }
+.step-item.done .step-circle { background:var(--success); border-color:var(--success); color:#fff; }
+.step-label { font-size:0.72rem; color:var(--text-muted); text-align:center; font-weight:500; }
+.step-item.active .step-label { color:var(--accent); }
+.step-item.done .step-label { color:var(--success); }
+
+/* Form panels */
+.reg-body { padding:32px; }
+.step-panel { display:none; }
+.step-panel.active { display:block; }
+.panel-title { font-size:1.2rem; font-weight:700; margin-bottom:4px; }
+.panel-sub { font-size:0.85rem; color:var(--text-secondary); margin-bottom:24px; }
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.form-grid .span-2 { grid-column:1/-1; }
+
+/* Photo upload */
+.photo-drop {
+  border:2px dashed var(--border); border-radius:var(--radius-lg);
+  padding:32px; text-align:center; cursor:pointer;
+  transition:var(--transition); background:var(--bg-input);
+  position:relative;
+}
+.photo-drop:hover { border-color:var(--accent); background:var(--accent-glow-lg); }
+.photo-drop.has-img { padding:0; border-style:solid; }
+.photo-drop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.photo-preview { width:100%; height:200px; object-fit:cover; border-radius:var(--radius-md); display:none; }
+.photo-drop.has-img .photo-preview { display:block; }
+.photo-placeholder { pointer-events:none; }
+.photo-icon { font-size:2.5rem; margin-bottom:10px; }
+.photo-hint { font-size:0.85rem; color:var(--text-secondary); }
+.photo-hint strong { color:var(--accent); }
+
+/* Objective cards */
+.obj-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.obj-card {
+  border:2px solid var(--border); border-radius:var(--radius-md);
+  padding:16px; cursor:pointer; transition:var(--transition);
+  display:flex; align-items:center; gap:12px;
+}
+.obj-card:hover { border-color:var(--border-hover); }
+.obj-card.selected { border-color:var(--accent); background:var(--accent-glow-lg); }
+.obj-card input { display:none; }
+.obj-icon { font-size:1.6rem; }
+.obj-label { font-size:0.9rem; font-weight:600; }
+.obj-desc { font-size:0.78rem; color:var(--text-secondary); margin-top:2px; }
+
+/* Payment method */
+.pay-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
+.pay-card {
+  border:2px solid var(--border); border-radius:var(--radius-md);
+  padding:20px; cursor:pointer; transition:var(--transition); text-align:center;
+}
+.pay-card:hover { border-color:var(--border-hover); }
+.pay-card.selected { border-color:var(--accent); background:var(--accent-glow-lg); }
+.pay-icon { font-size:2rem; margin-bottom:8px; }
+.pay-label { font-weight:700; font-size:0.95rem; }
+.pay-price { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; color:var(--accent); margin-top:4px; }
+.pay-note { font-size:0.75rem; color:var(--text-secondary); }
+
+/* Navigation buttons */
+.reg-nav { display:flex; justify-content:space-between; align-items:center; margin-top:28px; padding-top:20px; border-top:1px solid var(--border); }
+
+/* Success */
+.success-panel { text-align:center; padding:8px 0; }
+.success-icon { font-size:5rem; margin-bottom:16px; }
+.success-title { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; margin-bottom:8px; }
+.cred-box {
+  background:var(--bg-secondary); border:1px solid var(--border-accent);
+  border-radius:var(--radius-lg); padding:24px; margin:24px 0; text-align:left;
+}
+.cred-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 0; border-bottom:1px solid var(--border);
+}
+.cred-row:last-child { border-bottom:none; }
+.cred-key { font-size:0.8rem; font-weight:600; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; }
+.cred-val { display:flex; align-items:center; gap:8px; }
+.cred-val code { font-family:monospace; font-size:1rem; color:var(--text-primary); }
+.cred-copy { background:none; color:var(--text-muted); font-size:0.9rem; padding:4px 8px; border-radius:var(--radius-sm); border:1px solid var(--border); transition:var(--transition-fast); }
+.cred-copy:hover { color:var(--accent); border-color:var(--border-accent); }
+.qr-wrap { display:flex; justify-content:center; margin:24px 0; }
+.email-note { color:var(--text-secondary); font-size:0.85rem; line-height:1.6; margin-bottom:20px; }
+.email-note strong { color:var(--text-primary); }
+
+@media (max-width:600px) {
+  .form-grid { grid-template-columns:1fr; }
+  .obj-grid  { grid-template-columns:1fr; }
+  .pay-grid  { grid-template-columns:1fr; }
+  .reg-body  { padding:20px; }
+  .reg-steps { padding:16px 12px; }
+}
+</style>
+</head>
+<body>
+<div class="reg-page">
+  <div class="reg-header">
+    <div class="reg-logo">
+      <img src="assets/logo.png" alt="Workout Fitness Center" style="height:60px;width:auto;object-fit:contain;display:block;margin:0 auto;" onerror="this.outerHTML='<span style=\'font-family:Bebas Neue,sans-serif;font-size:2rem\'>WORK<span style=\'color:var(--accent)\'>OUT</span></span>'">
+    </div>
+    <h1 class="reg-title">Regístrate como Socio</h1>
+    <p class="reg-subtitle">Completa el formulario y obtén acceso a todos los beneficios de Workout Fitness Center</p>
+  </div>
+
+  <div class="reg-card">
+    <!-- STEP INDICATOR -->
+    <div class="reg-steps" id="step-indicator">
+      <div class="step-item active" data-step="1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Personal</div>
+      </div>
+      <div class="step-item" data-step="2">
+        <div class="step-circle">2</div>
+        <div class="step-label">Físico</div>
+      </div>
+      <div class="step-item" data-step="3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Foto</div>
+      </div>
+      <div class="step-item" data-step="4">
+        <div class="step-circle">4</div>
+        <div class="step-label">Pago</div>
+      </div>
+      <div class="step-item" data-step="5">
+        <div class="step-circle">✓</div>
+        <div class="step-label">Listo</div>
+      </div>
+    </div>
+
+    <div class="reg-body">
+      <!-- STEP 1: Personal Info -->
+      <div class="step-panel active" id="panel-1">
+        <h2 class="panel-title">📋 Datos Personales</h2>
+        <p class="panel-sub">Ingresa tu información de contacto y datos básicos.</p>
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="fullName">Nombre Completo *</label>
+            <input class="form-control" type="text" id="fullName" placeholder="Ej. María López Hernández" required>
+          </div>
+          <div class="form-group span-2">
+            <label for="email">Correo Electrónico *</label>
+            <input class="form-control" type="email" id="email" placeholder="tucorreo@ejemplo.com" required>
+          </div>
+          <div class="form-group">
+            <label for="age">Edad *</label>
+            <input class="form-control" type="number" id="age" min="14" max="100" placeholder="Ej. 28" required>
+          </div>
+          <div class="form-group">
+            <label for="phone">Teléfono (opcional)</label>
+            <input class="form-control" type="tel" id="phone" placeholder="Ej. 4421234567">
+          </div>
+        </div>
+        <div class="reg-nav">
+          <a href="index.html" class="btn btn-ghost">← Cancelar</a>
+          <button class="btn btn-primary" onclick="goStep(2)">Siguiente →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Physical Data -->
+      <div class="step-panel" id="panel-2">
+        <h2 class="panel-title">💪 Datos Físicos y Objetivo</h2>
+        <p class="panel-sub">Esta información ayuda a tu coach a diseñar tu rutina ideal.</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="weight">Peso Actual (kg) *</label>
+            <input class="form-control" type="number" id="weight" min="30" max="300" step="0.1" placeholder="Ej. 75.5" required>
+          </div>
+          <div class="form-group">
+            <label for="height">Estatura (cm) *</label>
+            <input class="form-control" type="number" id="height" min="100" max="250" placeholder="Ej. 170" required>
+          </div>
+          <div class="form-group span-2">
+            <label>Objetivo Principal *</label>
+            <div class="obj-grid" id="obj-grid">
+              <label class="obj-card selected" data-val="bajar_peso">
+                <input type="radio" name="objective" value="bajar_peso" checked>
+                <div class="obj-icon">🔥</div>
+                <div><div class="obj-label">Bajar de Peso</div><div class="obj-desc">Reducir grasa corporal</div></div>
+              </label>
+              <label class="obj-card" data-val="ganar_musculo">
+                <input type="radio" name="objective" value="ganar_musculo">
+                <div class="obj-icon">💪</div>
+                <div><div class="obj-label">Ganar Músculo</div><div class="obj-desc">Hipertrofia y fuerza</div></div>
+              </label>
+              <label class="obj-card" data-val="mantenimiento">
+                <input type="radio" name="objective" value="mantenimiento">
+                <div class="obj-icon">⚖️</div>
+                <div><div class="obj-label">Mantenimiento</div><div class="obj-desc">Mantener peso actual</div></div>
+              </label>
+              <label class="obj-card" data-val="rendimiento">
+                <input type="radio" name="objective" value="rendimiento">
+                <div class="obj-icon">🏃</div>
+                <div><div class="obj-label">Rendimiento</div><div class="obj-desc">Atletismo y resistencia</div></div>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="reg-nav">
+          <button class="btn btn-outline" onclick="goStep(1)">← Anterior</button>
+          <button class="btn btn-primary" onclick="goStep(3)">Siguiente →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Photo -->
+      <div class="step-panel" id="panel-3">
+        <h2 class="panel-title">📷 Fotografía</h2>
+        <p class="panel-sub">Sube tu foto para identificación en el sistema y tu perfil de socio.</p>
+        <div class="photo-drop" id="photo-drop">
+          <input type="file" id="photo-input" accept="image/*" onchange="handlePhoto(this)">
+          <img id="photo-preview" class="photo-preview" alt="Vista previa">
+          <div class="photo-placeholder" id="photo-placeholder">
+            <div class="photo-icon">📸</div>
+            <p class="photo-hint">Haz clic o arrastra tu foto aquí<br><strong>JPG, PNG o HEIC hasta 5 MB</strong></p>
+          </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-top:12px;text-align:center;">
+          La fotografía es opcional. Puedes actualizarla después desde tu perfil.
+        </p>
+        <div class="reg-nav">
+          <button class="btn btn-outline" onclick="goStep(2)">← Anterior</button>
+          <button class="btn btn-primary" onclick="goStep(4)">Siguiente →</button>
+        </div>
+      </div>
+
+      <!-- STEP 4: Payment Method -->
+      <div class="step-panel" id="panel-4">
+        <h2 class="panel-title">💳 Método de Pago</h2>
+        <p class="panel-sub">Selecciona tu forma de pago preferida para la mensualidad.</p>
+        <div class="pay-grid" id="pay-grid">
+          <div class="pay-card selected" data-val="tarjeta" onclick="selectPay(this)">
+            <div class="pay-icon">💳</div>
+            <div class="pay-label">Tarjeta / Transferencia</div>
+            <div class="pay-price">$389</div>
+            <div class="pay-note">MXN / mes</div>
+          </div>
+          <div class="pay-card" data-val="efectivo" onclick="selectPay(this)">
+            <div class="pay-icon">💵</div>
+            <div class="pay-label">Efectivo</div>
+            <div class="pay-price">$350</div>
+            <div class="pay-note">MXN / mes</div>
+          </div>
+        </div>
+        <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-top:20px;">
+          <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.6;">
+            📅 <strong style="color:var(--text-primary)">Fecha de pago:</strong> Tu mensualidad se renovará cada 30 días a partir de tu fecha de registro.<br>
+            Tu coach y administrador registrarán el pago en el sistema.
+          </p>
+        </div>
+        <div class="reg-nav">
+          <button class="btn btn-outline" onclick="goStep(3)">← Anterior</button>
+          <button class="btn btn-primary" id="submit-btn" onclick="doRegister()">✅ Completar Registro</button>
+        </div>
+      </div>
+
+      <!-- STEP 5: SUCCESS -->
+      <div class="step-panel" id="panel-5">
+        <div class="success-panel">
+          <div class="success-icon">🎉</div>
+          <h2 class="success-title">¡BIENVENIDO A<br><span style="color:var(--accent)">WORKOUT FC!</span></h2>
+          <p class="email-note">
+            Tu cuenta ha sido creada exitosamente. <strong>Guarda bien tus credenciales</strong> — son tu llave de acceso al sistema.
+            <br><br>
+            <em>📧 En una versión con servidor, tus credenciales serían enviadas automáticamente a tu correo electrónico.</em>
+          </p>
+
+          <div class="cred-box" id="cred-box">
+            <div class="cred-row">
+              <span class="cred-key">👤 Usuario</span>
+              <div class="cred-val">
+                <code id="cred-username"></code>
+                <button class="cred-copy" onclick="copyToClipboard(document.getElementById('cred-username').textContent)">📋</button>
+              </div>
+            </div>
+            <div class="cred-row">
+              <span class="cred-key">🔒 Contraseña</span>
+              <div class="cred-val">
+                <code id="cred-password"></code>
+                <button class="cred-copy" onclick="copyToClipboard(document.getElementById('cred-password').textContent)">📋</button>
+              </div>
+            </div>
+            <div class="cred-row">
+              <span class="cred-key">📧 Correo</span>
+              <div class="cred-val"><code id="cred-email"></code></div>
+            </div>
+          </div>
+
+          <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:20px;">
+            Tu código QR personal para acceso al gimnasio:
+          </p>
+          <div class="qr-wrap">
+            <div id="qr-code-display" style="background:#fff;padding:12px;border-radius:var(--radius-md);display:inline-block;"></div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:24px;">
+            <a href="login.html" class="btn btn-primary btn-full btn-lg">🚀 Ir a Mi Dashboard</a>
+            <a href="index.html" class="btn btn-outline btn-full">Volver al Inicio</a>
+          </div>
+        </div>
+      </div>
+    </div><!-- /reg-body -->
+  </div><!-- /reg-card -->
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/storage.js"></script>
+<script>
+  initDB();
+
+  let photoDataURL  = null;
+  let selectedObj   = 'bajar_peso';
+  let selectedPay   = 'tarjeta';
+  let currentStep   = 1;
+
+  // ── Objective cards
+  document.querySelectorAll('.obj-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.obj-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedObj = card.dataset.val;
+    });
+  });
+
+  function selectPay(el) {
+    document.querySelectorAll('.pay-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedPay = el.dataset.val;
+  }
+
+  // ── Step navigation
+  function goStep(n) {
+    if (n > currentStep && !validateStep(currentStep)) return;
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`panel-${n}`).classList.add('active');
+    document.querySelectorAll('.step-item').forEach((item, i) => {
+      const s = i + 1;
+      item.classList.remove('active','done');
+      if (s < n)  item.classList.add('done');
+      if (s === n) item.classList.add('active');
+    });
+    currentStep = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function validateStep(step) {
+    if (step === 1) {
+      const name  = document.getElementById('fullName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const age   = document.getElementById('age').value;
+      if (!name)  { showErr('fullName', 'El nombre es requerido'); return false; }
+      if (!email || !email.includes('@')) { showErr('email', 'Ingresa un correo válido'); return false; }
+      if (!age || age < 14 || age > 100)  { showErr('age', 'Ingresa una edad válida (14-100)'); return false; }
+    }
+    if (step === 2) {
+      const w = document.getElementById('weight').value;
+      const h = document.getElementById('height').value;
+      if (!w || w < 30) { showErr('weight', 'Ingresa un peso válido'); return false; }
+      if (!h || h < 100){ showErr('height', 'Ingresa una estatura válida'); return false; }
+    }
+    return true;
+  }
+
+  function showErr(fieldId, msg) {
+    const el = document.getElementById(fieldId);
+    el.style.borderColor = 'var(--error)';
+    el.focus();
+    showNotification(msg, 'error');
+    setTimeout(() => { el.style.borderColor = ''; }, 3000);
+  }
+
+  // ── Photo
+  function handlePhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showNotification('Imagen demasiado grande (máx 5MB)', 'error'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      photoDataURL = e.target.result;
+      document.getElementById('photo-preview').src = photoDataURL;
+      document.getElementById('photo-preview').style.display = 'block';
+      document.getElementById('photo-placeholder').style.display = 'none';
+      document.getElementById('photo-drop').classList.add('has-img');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── Drag & drop
+  const drop = document.getElementById('photo-drop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.borderColor='var(--accent)'; });
+  drop.addEventListener('dragleave', () => { drop.style.borderColor=''; });
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.style.borderColor='';
+    const f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) {
+      document.getElementById('photo-input').files = e.dataTransfer.files;
+      handlePhoto(document.getElementById('photo-input'));
+    }
+  });
+
+  // ── Register
+  function doRegister() {
+    if (!validateStep(4)) return;
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true; btn.textContent = '⏳ Creando cuenta…';
+
+    const fullName = document.getElementById('fullName').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const age      = parseInt(document.getElementById('age').value);
+    const weight   = parseFloat(document.getElementById('weight').value);
+    const height   = parseInt(document.getElementById('height').value);
+    const phone    = document.getElementById('phone').value.trim();
+
+    const username = generateUsername(fullName);
+    const password = generatePassword();
+    const userId   = generateId('usr');
+    const today    = getTodayStr();
+
+    const user = {
+      id: userId, username, password, role: 'member',
+      fullName, email, phone, age, weight, height,
+      objective: selectedObj, paymentMethod: selectedPay,
+      photo: photoDataURL, memberSince: today,
+      nextPayment: addMonths(today, 1),
+      isActive: true
+    };
+
+    Users.save(user);
+    Weights.add({ userId, date: today, weight });
+
+    // Show success
+    setTimeout(() => {
+      document.getElementById('cred-username').textContent = username;
+      document.getElementById('cred-password').textContent = password;
+      document.getElementById('cred-email').textContent    = email;
+
+      // QR code
+      new QRCode(document.getElementById('qr-code-display'), {
+        text: userId, width: 150, height: 150,
+        colorDark: '#000000', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      goStep(5);
+    }, 800);
+  }
+</script>
+</body>
+</html>

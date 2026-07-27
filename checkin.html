@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acceso QR – Workout Fitness Center</title>
+<meta name="description" content="Escanea tu código QR para registrar tu asistencia en Workout Fitness Center.">
+<link rel="stylesheet" href="css/main.css">
+<style>
+body { margin: 0; overflow: hidden; background: #000; }
+
+.checkin-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-primary);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Ambient glow */
+.checkin-page::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(232,50,26,0.12) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.checkin-header {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 32px;
+  background: rgba(10,10,10,0.8);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.checkin-header img { height: 36px; }
+.checkin-time { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--accent); }
+.checkin-date { font-size: 0.82rem; color: var(--text-muted); }
+
+/* Main scanner area */
+.scanner-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  z-index: 1;
+  padding-top: 80px;
+}
+
+.scanner-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; text-align: center; line-height: 1.1; }
+.scanner-subtitle { color: var(--text-secondary); font-size: 0.95rem; text-align: center; max-width: 380px; }
+
+/* Camera container */
+.camera-container {
+  position: relative;
+  width: 320px; height: 320px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: #000;
+  border: 2px solid var(--border-accent);
+  box-shadow: var(--shadow-red), 0 0 60px rgba(232,50,26,0.1);
+}
+#camera-video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#camera-canvas { display: none; }
+
+/* Scanner overlay */
+.scanner-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.scanner-frame {
+  width: 200px; height: 200px;
+  position: relative;
+}
+.scanner-frame::before,
+.scanner-frame::after,
+.scanner-frame > span::before,
+.scanner-frame > span::after {
+  content: '';
+  position: absolute;
+  width: 28px; height: 28px;
+  border-color: var(--accent);
+  border-style: solid;
+}
+.scanner-frame::before  { top:0;    left:0;  border-width: 3px 0 0 3px; }
+.scanner-frame::after   { top:0;    right:0; border-width: 3px 3px 0 0; }
+.scanner-frame > span::before { bottom:0; left:0;  border-width: 0 0 3px 3px; }
+.scanner-frame > span::after  { bottom:0; right:0; border-width: 0 3px 3px 0; }
+
+/* Scan line */
+.scan-line {
+  position: absolute; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scan 2.5s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--accent);
+}
+@keyframes scan {
+  0%   { top: 10%; opacity: 1; }
+  48%  { top: 90%; opacity: 1; }
+  50%  { top: 90%; opacity: 0; }
+  52%  { top: 10%; opacity: 0; }
+  54%  { top: 10%; opacity: 1; }
+  100% { top: 90%; opacity: 1; }
+}
+
+/* Status area */
+.status-area {
+  text-align: center;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.status-idle    { color: var(--text-secondary); font-size: 0.9rem; }
+.status-ok   { animation: pop 0.3s ease; }
+.status-error { animation: shake 0.4s ease; }
+@keyframes pop   { 0%{transform:scale(0.8)} 60%{transform:scale(1.1)} 100%{transform:scale(1)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+/* Success overlay */
+.success-overlay {
+  position: fixed; inset: 0;
+  background: rgba(10,10,10,0.92);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px; z-index: 100;
+  opacity: 0; visibility: hidden;
+  transition: all 0.3s ease;
+}
+.success-overlay.show { opacity: 1; visibility: visible; }
+.success-big-icon { font-size: 6rem; animation: pop 0.4s ease; }
+.success-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.5rem;
+  color: var(--success);
+  text-align: center;
+}
+.success-time { font-size: 1rem; color: var(--text-secondary); }
+.success-msg { color: var(--text-secondary); font-size: 0.9rem; text-align: center; }
+.success-progress {
+  width: 280px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.success-progress-fill {
+  height: 100%;
+  background: var(--success);
+  border-radius: 2px;
+  width: 0%;
+  transition: width 3s linear;
+}
+
+/* Manual entry */
+.manual-btn {
+  position: absolute; bottom: 28px; right: 28px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 10px 18px;
+  color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;
+  cursor: pointer; transition: var(--transition-fast);
+  display: flex; align-items: center; gap: 8px;
+}
+.manual-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+/* Camera off state */
+.cam-off {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; gap: 12px;
+  color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 20px;
+}
+.cam-off-icon { font-size: 3rem; }
+
+/* Error overlay for denied camera */
+.cam-denied {
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.3);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  text-align: center;
+  color: var(--error);
+  font-size: 0.88rem;
+  max-width: 300px;
+}
+</style>
+</head>
+<body>
+<div class="checkin-page">
+
+  <!-- HEADER -->
+  <div class="checkin-header">
+    <img src="assets/logo.png" alt="Workout" onerror="this.outerHTML='<span style=\'font-family:Bebas Neue,sans-serif;font-size:1.4rem\'>WORK<span style=\'color:var(--accent)\'>OUT</span></span>'">
+    <div style="text-align:center;">
+      <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);">CONTROL DE ACCESO</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="checkin-time" id="clock">00:00</div>
+      <div class="checkin-date" id="clock-date"></div>
+    </div>
+  </div>
+
+  <!-- SCANNER -->
+  <div class="scanner-wrap">
+    <div>
+      <h1 class="scanner-title">ESCANEA TU <span style="color:var(--accent)">QR</span></h1>
+      <p class="scanner-subtitle">Acerca tu código QR a la cámara para registrar tu asistencia</p>
+    </div>
+
+    <div class="camera-container" id="camera-container">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="camera-canvas"></canvas>
+      <div class="scanner-overlay">
+        <div class="scanner-frame">
+          <span></span>
+          <div class="scan-line"></div>
+        </div>
+      </div>
+      <div class="cam-off hidden" id="cam-off">
+        <div class="cam-off-icon">📷</div>
+        <p>Iniciando cámara…</p>
+      </div>
+    </div>
+
+    <div class="status-area" id="status-area">
+      <p class="status-idle">📱 Presenta tu código QR frente a la cámara</p>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:flex;gap:24px;margin-top:8px;">
+      <div style="text-align:center;">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--accent);" id="count-today">0</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Ingresos hoy</div>
+      </div>
+      <div style="width:1px;background:var(--border);"></div>
+      <div style="text-align:center;">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--text-secondary);" id="count-members">0</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Socios activos</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS OVERLAY -->
+  <div class="success-overlay" id="success-overlay">
+    <div class="success-big-icon">✅</div>
+    <div class="success-name" id="success-name">Nombre del Socio</div>
+    <div class="success-time" id="success-time"></div>
+    <div class="success-msg">¡Bienvenido al entrenamiento! 💪<br>Acceso registrado correctamente.</div>
+    <div class="success-progress"><div class="success-progress-fill" id="success-bar"></div></div>
+  </div>
+
+  <!-- ERROR OVERLAY -->
+  <div class="success-overlay" id="error-overlay" style="--success:#ef4444;">
+    <div class="success-big-icon">❌</div>
+    <div class="success-name" style="color:var(--error);" id="error-title">QR No Reconocido</div>
+    <div class="success-msg" id="error-msg">No se encontró este código en el sistema.</div>
+    <div class="success-progress"><div class="success-progress-fill" id="error-bar" style="background:var(--error);"></div></div>
+  </div>
+
+  <!-- Manual entry -->
+  <button class="manual-btn" onclick="document.getElementById('manual-modal').classList.add('active')">
+    ⌨️ Ingreso Manual
+  </button>
+</div>
+
+<!-- MANUAL MODAL -->
+<div class="modal-overlay" id="manual-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <div class="modal-title">Ingreso Manual</div>
+      <button class="modal-close" onclick="document.getElementById('manual-modal').classList.remove('active')">✕</button>
+    </div>
+    <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:16px;">Busca al socio por nombre o usuario para registrar su entrada manualmente.</p>
+    <input class="form-control" id="manual-search" placeholder="🔍 Buscar socio…" oninput="searchManual(this.value)">
+    <div id="manual-results" style="margin-top:12px;max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/storage.js"></script>
+<script>
+  initDB();
+
+  const video   = document.getElementById('camera-video');
+  const canvas  = document.getElementById('camera-canvas');
+  const ctx     = canvas ? canvas.getContext('2d') : null;
+  let scanning  = true;
+  let lastScan  = 0;
+  const COOLDOWN = 4000; // ms between scans
+
+  // ── CLOCK
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('clock-date').textContent = now.toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── STATS
+  function updateStats() {
+    const today   = getTodayStr();
+    const attToday = Attendance.all().filter(a => a.date === today).length;
+    document.getElementById('count-today').textContent   = attToday;
+    document.getElementById('count-members').textContent = Users.members().length;
+  }
+  updateStats();
+
+  // ── CAMERA
+  async function startCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } }
+      });
+      video.srcObject = stream;
+      video.play();
+      video.addEventListener('loadedmetadata', () => {
+        if (canvas) {
+          canvas.width  = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+        requestAnimationFrame(scanFrame);
+      });
+    } catch (err) {
+      console.error('Camera error:', err);
+      const camOff = document.getElementById('cam-off');
+      if (camOff) {
+        camOff.classList.remove('hidden');
+        const camVid = document.getElementById('camera-video'); if (camVid) camVid.style.display = 'none';
+        camOff.innerHTML = `
+          <div class="cam-off-icon">🚫</div>
+          <div class="cam-denied">
+            <strong>Cámara no disponible</strong><br>
+            ${err && err.name === 'NotAllowedError' ? 'Permite el acceso a la cámara en el navegador.' : 'No se pudo acceder a la cámara.'}
+            <br><br>Usa el botón <strong>"Ingreso Manual"</strong> para registrar asistencias.
+          </div>`;
+      }
+    }
+  }
+
+  // ── QR SCAN LOOP
+  function scanFrame() {
+    if (!scanning) { requestAnimationFrame(scanFrame); return; }
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      if (!ctx || !canvas) { requestAnimationFrame(scanFrame); return; }
+      try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (typeof jsQR !== 'function') {
+          console.warn('jsQR not available');
+        } else {
+          const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+          if (code && Date.now() - lastScan > COOLDOWN) {
+            lastScan = Date.now();
+            processQR(code.data);
+          }
+        }
+      } catch (err) {
+        console.error('Error processing camera frame:', err);
+        // Stop scanning to avoid repeated errors and show user the manual option
+        scanning = false;
+        showError('Error de cámara', 'No se pudo procesar la imagen de la cámara. Usa "Ingreso Manual".');
+      }
+    }
+    requestAnimationFrame(scanFrame);
+  }
+
+  // ── PROCESS QR
+  function processQR(data) {
+    // Allow QR to contain either user id or username
+    const user = Users.get(data) || Users.byUsername(data);
+    if (!user || user.role !== 'member') {
+      showError('QR No Reconocido', 'Este código no corresponde a ningún socio registrado.');
+      return;
+    }
+    if (!user.isActive) {
+      showError('Socio Inactivo', `${user.fullName} no tiene membresía activa. Por favor acude a recepción.`);
+      return;
+    }
+    // Check if already checked in today
+    if (Attendance.checkedToday(user.id)) {
+      showSuccess(user, true);
+      return;
+    }
+    // Register attendance
+    const now  = new Date();
+    Attendance.add({
+      userId: user.id,
+      date:   getTodayStr(),
+      time:   formatTime(now),
+      timestamp: now.getTime()
+    });
+    showSuccess(user, false);
+    updateStats();
+  }
+
+  function showSuccess(user, alreadyIn) {
+    const overlay = document.getElementById('success-overlay');
+    document.getElementById('success-name').textContent = user.fullName;
+    document.getElementById('success-time').textContent = alreadyIn
+      ? '⚠️ Ya registrado hoy — entrada adicional anotada'
+      : `Entrada: ${formatTime(new Date())} ✅`;
+    overlay.classList.add('show');
+    const bar = document.getElementById('success-bar');
+    bar.style.width = '0%';
+    setTimeout(() => { bar.style.width = '100%'; }, 50);
+    setTimeout(() => { overlay.classList.remove('show'); }, 3200);
+  }
+
+  function showError(title, msg) {
+    const overlay = document.getElementById('error-overlay');
+    document.getElementById('error-title').textContent = title;
+    document.getElementById('error-msg').textContent   = msg;
+    overlay.classList.add('show');
+    const bar = document.getElementById('error-bar');
+    bar.style.width = '0%';
+    setTimeout(() => { bar.style.width = '100%'; }, 50);
+    setTimeout(() => { overlay.classList.remove('show'); }, 2800);
+  }
+
+  // ── MANUAL SEARCH
+  function searchManual(query) {
+    const container = document.getElementById('manual-results');
+    if (query.length < 2) { container.innerHTML = ''; return; }
+    const q = query.toLowerCase();
+    const members = Users.members().filter(u =>
+      u.fullName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
+    );
+    container.innerHTML = members.length === 0
+      ? '<p style="color:var(--text-muted);font-size:0.85rem;">Sin resultados.</p>'
+      : members.map(u => {
+          const att = Attendance.checkedToday(u.id);
+          return `<div style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='var(--bg-glass)'" onmouseout="this.style.background=''" onclick="manualCheckin('${u.id}')">
+            ${avatarHTML(u,'avatar-sm')}
+            <div style="flex:1;">
+              <div style="font-weight:600;font-size:0.9rem;">${u.fullName}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted);">@${u.username}</div>
+            </div>
+            <span class="badge ${att ? 'badge-success' : 'badge-info'}">${att ? '✅ Ya ingresó' : 'Registrar'}</span>
+          </div>`;
+        }).join('');
+  }
+
+  function manualCheckin(uid) {
+    const user = Users.get(uid);
+    if (!user) return;
+    document.getElementById('manual-modal').classList.remove('active');
+    document.getElementById('manual-search').value = '';
+    document.getElementById('manual-results').innerHTML = '';
+    processQR(uid);
+  }
+
+  // ── MODAL CLOSE
+  const _manualModal = document.getElementById('manual-modal');
+  if (_manualModal) {
+    _manualModal.addEventListener('click', e => {
+      if (e.target === _manualModal) {
+        _manualModal.classList.remove('active');
+      }
+    });
+  }
+
+  // ── START
+  startCamera();
+</script>
+</body>
+</html>

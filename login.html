@@ -155,39 +155,57 @@
 <script src="js/auth.js"></script>
 <script>
   initDB();
-  // If already logged in, redirect
-  if (Session.isAuth()) Auth.redirectByRole(Session.user());
+  // If already logged in, redirect (guard against corrupted/invalid session)
+  if (Session.isAuth()) {
+    const _u = Session.user();
+    if (_u) {
+      Auth.redirectByRole(_u);
+    } else {
+      // Clear any invalid session data to avoid runtime errors
+      Session.clear();
+    }
+  }
 
-  // Password toggle
-  document.getElementById('pass-toggle').addEventListener('click', () => {
-    const pwd = document.getElementById('password');
-    const btn = document.getElementById('pass-toggle');
-    if (pwd.type === 'password') { pwd.type = 'text'; btn.textContent = '🙈'; }
-    else                         { pwd.type = 'password'; btn.textContent = '👁'; }
-  });
+  // Password toggle (defensive: only attach if element exists)
+  const _passToggle = document.getElementById('pass-toggle');
+  if (_passToggle) {
+    _passToggle.addEventListener('click', () => {
+      const pwd = document.getElementById('password');
+      const btn = _passToggle;
+      if (!pwd) return;
+      if (pwd.type === 'password') { pwd.type = 'text'; btn.textContent = '🙈'; }
+      else                         { pwd.type = 'password'; btn.textContent = '👁'; }
+    });
+  }
 
-  // Login form
-  document.getElementById('login-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const username = document.getElementById('username').value.trim();
-    const password = document.getElementById('password').value;
-    const errorEl  = document.getElementById('login-error');
-    const btn      = document.getElementById('login-btn');
+  // Login form (defensive: ensure elements exist before using them)
+  const _loginForm = document.getElementById('login-form');
+  if (_loginForm) {
+    _loginForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const usernameEl = document.getElementById('username');
+      const passwordEl = document.getElementById('password');
+      const errorEl    = document.getElementById('login-error');
+      const btn        = document.getElementById('login-btn');
 
-    if (!username || !password) { errorEl.classList.remove('hidden'); return; }
+      const username = usernameEl ? usernameEl.value.trim() : '';
+      const password = passwordEl ? passwordEl.value : '';
 
-    btn.disabled = true; btn.textContent = 'Verificando…';
-    setTimeout(() => {
-      const user = Auth.login(username, password);
-      if (user) {
-        btn.textContent = '✓ Acceso concedido';
-        setTimeout(() => Auth.redirectByRole(user), 600);
-      } else {
-        errorEl.classList.remove('hidden');
-        btn.disabled = false; btn.textContent = 'Iniciar Sesión';
-      }
-    }, 500);
-  });
+      if (!username || !password) { if (errorEl) errorEl.classList.remove('hidden'); return; }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Verificando…'; }
+      setTimeout(() => {
+        const user = Auth.login(username, password);
+        if (user) {
+          if (btn) btn.textContent = '✓ Acceso concedido';
+          setTimeout(() => Auth.redirectByRole(user), 600);
+        } else {
+          if (errorEl) errorEl.classList.remove('hidden');
+          if (btn) { btn.disabled = false; btn.textContent = 'Iniciar Sesión'; }
+        }
+      }, 500);
+    });
+  }
 </script>
 </body>
 </html>

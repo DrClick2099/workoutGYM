@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Admin – Workout Fitness Center</title>
+<meta name="description" content="Panel de administración de Workout Fitness Center.">
+<link rel="stylesheet" href="css/main.css">
+<style>
+/* Admin specific */
+.admin-header {
+  background: linear-gradient(135deg, var(--bg-secondary), rgba(232,50,26,0.06));
+  border: 1px solid var(--border); border-radius: var(--radius-xl);
+  padding: 24px 32px; margin-bottom: 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; overflow: hidden;
+}
+.admin-header::before {
+  content: ''; position: absolute; top:0; left:0; right:0; height:3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light), transparent);
+}
+.admin-header-title { font-size: 1.5rem; font-weight: 700; }
+.admin-header-sub   { font-size: 0.88rem; color: var(--text-secondary); }
+
+/* Member list */
+.member-row {
+  display: grid;
+  grid-template-columns: 48px 2fr 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: var(--transition-fast);
+}
+.member-row:last-child { border-bottom: none; }
+.member-row:hover { background: var(--bg-glass); }
+.member-row-header {
+  display: grid;
+  grid-template-columns: 48px 2fr 1fr 1fr 1fr auto;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.member-name-col { display: flex; flex-direction: column; }
+.member-name     { font-weight: 600; font-size: 0.92rem; }
+.member-username { font-size: 0.78rem; color: var(--text-muted); }
+
+/* Routine editor */
+.routine-editor { }
+.day-editor {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); margin-bottom: 12px; overflow: hidden;
+}
+.day-editor-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; background: var(--bg-secondary);
+  cursor: pointer; user-select: none;
+}
+.day-editor-body { padding: 12px; display: none; }
+.day-editor-body.open { display: block; }
+.exercise-inputs {
+  display: grid; grid-template-columns: 2fr 80px 80px 80px auto;
+  gap: 8px; align-items: center; margin-bottom: 8px;
+}
+.exercise-inputs input, .exercise-inputs select { font-size: 0.85rem; }
+.ex-remove { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: var(--error); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.8rem; cursor: pointer; transition: var(--transition-fast); }
+.ex-remove:hover { background: rgba(239,68,68,0.25); }
+
+/* Income chart area */
+.income-card { }
+.income-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+.income-tab {
+  padding: 7px 16px; border-radius: 999px; font-size: 0.82rem;
+  font-weight: 600; border: 1px solid var(--border); background: transparent;
+  color: var(--text-secondary); cursor: pointer; transition: var(--transition-fast);
+}
+.income-tab.active { background: var(--accent-glow); border-color: var(--border-accent); color: var(--accent); }
+
+/* Sales */
+.sale-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: flex-end; }
+.sale-row { display: grid; grid-template-columns: 2fr 1fr 1fr 80px; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.88rem; align-items: center; }
+.sale-row:last-child { border-bottom: none; }
+
+/* Product management */
+.prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.prod-manage-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.prod-manage-img { width: 100%; height: 140px; object-fit: cover; background: var(--bg-secondary); }
+.prod-manage-body { padding: 14px; }
+.prod-manage-name { font-weight: 600; margin-bottom: 4px; font-size: 0.9rem; }
+.prod-manage-price { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color: var(--accent); }
+.prod-manage-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+/* Cash register */
+.caja-summary { background: linear-gradient(135deg, var(--bg-secondary), rgba(34,197,94,0.05)); border: 1px solid rgba(34,197,94,0.2); border-radius: var(--radius-xl); padding: 28px; text-align: center; }
+.caja-total { font-family: 'Bebas Neue', sans-serif; font-size: 3.5rem; color: var(--success); }
+.caja-label { color: var(--text-secondary); font-size: 0.9rem; }
+
+/* Assign routine modal */
+.member-select-search { width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-primary); padding: 10px 14px; font-size: 0.9rem; margin-bottom: 12px; }
+.assignee-list { max-height: 200px; overflow-y: auto; }
+.assignee-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer; transition: var(--transition-fast); }
+.assignee-item:hover { background: var(--bg-glass); }
+.assignee-item.selected { background: var(--accent-glow-lg); border: 1px solid var(--border-accent); }
+
+@media (max-width: 900px) {
+  .member-row, .member-row-header { grid-template-columns: 48px 1fr 1fr auto; }
+  .member-row > div:nth-child(4),
+  .member-row > div:nth-child(5),
+  .member-row-header > div:nth-child(4),
+  .member-row-header > div:nth-child(5) { display: none; }
+  .exercise-inputs { grid-template-columns: 1fr 60px 60px auto; }
+  .exercise-inputs .rest-input { display: none; }
+  .sale-form { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo" style="padding:4px 0;">
+      <img src="assets/logo.png" alt="Workout Fitness Center" style="height:48px;width:auto;max-width:170px;object-fit:contain;display:block;" onerror="this.outerHTML='<span style=\'font-family:Bebas Neue,sans-serif;font-size:1.4rem\'>WORK<span style=\'color:var(--accent)\'>OUT</span></span>'">
+    </div>
+    <nav class="sidebar-nav">
+      <div class="section-label" style="padding:0 4px;margin-bottom:8px;">Administración</div>
+      <a href="#" class="sidebar-link active" data-tab="overview-admin">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a href="#" class="sidebar-link" data-tab="members">
+        <span class="icon">👥</span> Socios
+      </a>
+      <a href="#" class="sidebar-link" data-tab="routines-admin">
+        <span class="icon">📋</span> Rutinas
+      </a>
+      <a href="#" class="sidebar-link" data-tab="payments-admin">
+        <span class="icon">💳</span> Pagos
+      </a>
+      <a href="#" class="sidebar-link" data-tab="merch-admin">
+        <span class="icon">🛍️</span> Merch / Ventas
+      </a>
+      <a href="#" class="sidebar-link" data-tab="caja">
+        <span class="icon">💰</span> Corte de Caja
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sidebar-user-badge" style="margin-bottom:12px;"></div>
+      <a href="checkin.html" target="_blank" class="btn btn-outline btn-sm btn-full" style="margin-bottom:8px;">📱 Acceso QR</a>
+      <a href="index.html" class="btn btn-ghost btn-sm btn-full" style="margin-bottom:4px;">🏠 Sitio público</a>
+      <button class="btn btn-ghost btn-sm btn-full btn-logout" style="margin-bottom:4px;">🚪 Cerrar Sesión</button>
+      <button class="btn btn-sm btn-full" style="background:rgba(245,158,11,0.12);color:var(--warning);border:1px solid rgba(245,158,11,0.3);font-size:0.78rem;" onclick="resetDemoData()">🔄 Restablecer Datos Demo</button>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+      <button id="sidebar-toggle" style="display:none;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;color:var(--text-primary);font-size:1.2rem;">☰</button>
+      <div style="font-size:0.85rem;color:var(--text-muted);">Admin › <span id="bc-current">Dashboard</span></div>
+    </div>
+
+    <!-- ══ OVERVIEW ADMIN ══ -->
+    <div class="tab-panel active" id="tab-overview-admin">
+      <div class="admin-header">
+        <div>
+          <div class="admin-header-title" id="admin-greeting">Bienvenido 👋</div>
+          <div class="admin-header-sub" id="admin-date"></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.8rem;color:var(--text-muted);">Panel de Control</div>
+          <div style="font-size:0.85rem;font-weight:600;color:var(--accent);">Workout Fitness Center</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="admin-stats"></div>
+      <div class="grid-2 mt-16">
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:16px;">Ingresos (últimos 6 meses)</div>
+          <canvas id="income-chart" height="150"></canvas>
+        </div>
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:16px;">Asistencias recientes</div>
+          <div id="recent-checkins" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MEMBERS ══ -->
+    <div class="tab-panel" id="tab-members">
+      <div class="page-header">
+        <div><div class="page-title">👥 Socios</div><div class="page-subtitle">Gestión de miembros del gimnasio</div></div>
+        <div style="display:flex;gap:10px;">
+          <input id="member-search" class="form-control" style="width:220px;" placeholder="🔍 Buscar socio…" oninput="filterMembers(this.value)">
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="member-row-header">
+          <div></div>
+          <div>Nombre / Usuario</div>
+          <div>Objetivo</div>
+          <div>Próximo pago</div>
+          <div>Último ingreso</div>
+          <div>Acciones</div>
+        </div>
+        <div id="members-list"></div>
+      </div>
+    </div>
+
+    <!-- ══ ROUTINES ══ -->
+    <div class="tab-panel" id="tab-routines-admin">
+      <div class="page-header">
+        <div><div class="page-title">📋 Rutinas</div><div class="page-subtitle">Crea y asigna rutinas a tus socios</div></div>
+        <button class="btn btn-primary btn-sm" onclick="openRoutineModal()">＋ Nueva Rutina</button>
+      </div>
+      <div id="routines-list"></div>
+    </div>
+
+    <!-- ══ PAYMENTS ══ -->
+    <div class="tab-panel" id="tab-payments-admin">
+      <div class="page-header">
+        <div><div class="page-title">💳 Pagos</div><div class="page-subtitle">Registra y controla mensualidades</div></div>
+        <button class="btn btn-primary btn-sm" onclick="openPayModal()">＋ Registrar Pago</button>
+      </div>
+      <div class="stats-grid" id="pay-admin-stats" style="margin-bottom:20px;"></div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="display:grid;grid-template-columns:48px 2fr 1fr 1fr 80px;gap:10px;padding:10px 16px;background:var(--bg-secondary);font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">
+          <div></div><div>Socio</div><div>Fecha</div><div>Método</div><div>Monto</div>
+        </div>
+        <div id="payments-admin-list"></div>
+      </div>
+    </div>
+
+    <!-- ══ MERCH / SALES ══ -->
+    <div class="tab-panel" id="tab-merch-admin">
+      <div class="page-header">
+        <div><div class="page-title">🛍️ Merch & Ventas</div><div class="page-subtitle">Catálogo y registro de ventas</div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="openProdModal()">＋ Producto</button>
+          <button class="btn btn-primary btn-sm" onclick="openSaleModal()">💰 Registrar Venta</button>
+        </div>
+      </div>
+
+      <div style="font-weight:700;margin-bottom:12px;">Productos en Catálogo</div>
+      <div class="prod-grid" id="prod-list" style="margin-bottom:28px;"></div>
+
+      <div style="font-weight:700;margin-bottom:12px;">Ventas Recientes</div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 80px;gap:10px;padding:10px 16px;background:var(--bg-secondary);font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">
+          <div>Producto</div><div>Fecha</div><div>Cant.</div><div>Total</div>
+        </div>
+        <div id="sales-list"></div>
+      </div>
+    </div>
+
+    <!-- ══ CAJA ══ -->
+    <div class="tab-panel" id="tab-caja">
+      <div class="page-header">
+        <div><div class="page-title">💰 Corte de Caja</div><div class="page-subtitle">Resumen de ingresos del día y mes</div></div>
+        <button class="btn btn-primary btn-sm" onclick="printCaja()">🖨️ Imprimir Corte</button>
+      </div>
+      <div class="stats-grid" id="caja-stats" style="margin-bottom:24px;"></div>
+      <div class="grid-2">
+        <div class="caja-summary">
+          <div class="caja-label">INGRESOS DEL DÍA</div>
+          <div class="caja-total" id="caja-today"></div>
+          <div class="caja-label" id="caja-today-detail"></div>
+        </div>
+        <div class="caja-summary" style="border-color:rgba(232,50,26,0.3);background:linear-gradient(135deg,var(--bg-secondary),rgba(232,50,26,0.05));">
+          <div class="caja-label">INGRESOS DEL MES</div>
+          <div class="caja-total" style="color:var(--accent);" id="caja-month"></div>
+          <div class="caja-label" id="caja-month-detail"></div>
+        </div>
+      </div>
+      <div class="card mt-16" id="caja-breakdown">
+        <div style="font-weight:700;margin-bottom:16px;">Desglose del Día</div>
+        <div id="caja-breakdown-content"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- ROUTINE MODAL -->
+<div class="modal-overlay" id="routine-modal">
+  <div class="modal" style="max-width:720px;width:100%;">
+    <div class="modal-header">
+      <div class="modal-title" id="routine-modal-title">Nueva Rutina</div>
+      <button class="modal-close" onclick="closeModal('routine-modal')">✕</button>
+    </div>
+    <div class="form-group mb-16">
+      <label>Nombre de la rutina</label>
+      <input class="form-control" id="r-name" placeholder="Ej. Rutina de Fuerza - Principiantes">
+    </div>
+    <div class="form-group mb-16">
+      <label>Asignar a</label>
+      <select class="form-control" id="r-assignee">
+        <option value="all">Todos los socios</option>
+      </select>
+    </div>
+    <div style="font-weight:600;font-size:0.9rem;margin-bottom:12px;">Ejercicios por día</div>
+    <div id="routine-days-editor"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+      <button class="btn btn-outline" onclick="closeModal('routine-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveRoutineModal()">💾 Guardar Rutina</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAY MODAL -->
+<div class="modal-overlay" id="pay-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Registrar Pago</div>
+      <button class="modal-close" onclick="closeModal('pay-modal')">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="form-group">
+        <label>Socio</label>
+        <select class="form-control" id="pay-member-sel"></select>
+      </div>
+      <div class="form-group">
+        <label>Monto (MXN)</label>
+        <input class="form-control" type="number" id="pay-amount" value="389" min="1">
+      </div>
+      <div class="form-group">
+        <label>Método</label>
+        <select class="form-control" id="pay-method">
+          <option value="tarjeta">Tarjeta / Transferencia ($389)</option>
+          <option value="efectivo">Efectivo ($350)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input class="form-control" type="date" id="pay-date">
+      </div>
+      <div class="form-group">
+        <label>Notas</label>
+        <input class="form-control" id="pay-notes" placeholder="Ej. Mensualidad Julio 2025">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+      <button class="btn btn-outline" onclick="closeModal('pay-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePay()">✅ Guardar Pago</button>
+    </div>
+  </div>
+</div>
+
+<!-- SALE MODAL -->
+<div class="modal-overlay" id="sale-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Registrar Venta</div>
+      <button class="modal-close" onclick="closeModal('sale-modal')">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="form-group">
+        <label>Producto</label>
+        <select class="form-control" id="sale-prod" onchange="updateSalePrice()"></select>
+      </div>
+      <div class="form-group">
+        <label>Cantidad</label>
+        <input class="form-control" type="number" id="sale-qty" value="1" min="1" oninput="updateSalePrice()">
+      </div>
+      <div class="form-group">
+        <label>Precio unitario (MXN)</label>
+        <input class="form-control" type="number" id="sale-price" min="1">
+      </div>
+      <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;">
+        Total: <strong style="font-size:1.2rem;color:var(--accent);" id="sale-total">$0.00</strong>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+      <button class="btn btn-outline" onclick="closeModal('sale-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSale()">💰 Guardar Venta</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="prod-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo Producto</div>
+      <button class="modal-close" onclick="closeModal('prod-modal')">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-group"><label>Nombre</label><input class="form-control" id="prod-name" placeholder="Ej. Playera Workout Azul"></div>
+      <div class="form-group"><label>Categoría</label>
+        <select class="form-control" id="prod-cat"><option value="ropa">Ropa</option><option value="accesorios">Accesorios</option></select>
+      </div>
+      <div class="form-group"><label>Precio (MXN)</label><input class="form-control" type="number" id="prod-price" min="1"></div>
+      <div class="form-group"><label>Stock</label><input class="form-control" type="number" id="prod-stock" value="10" min="0"></div>
+      <div class="form-group"><label>Descripción</label><input class="form-control" id="prod-desc" placeholder="Breve descripción del producto"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+      <button class="btn btn-outline" onclick="closeModal('prod-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProd()">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER DETAIL MODAL -->
+<div class="modal-overlay" id="member-detail-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title">Detalle del Socio</div>
+      <button class="modal-close" onclick="closeModal('member-detail-modal')">✕</button>
+    </div>
+    <div id="member-detail-content"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script>
+// ── Always ensure DB is initialized with demo data first
+initDB();
+const adminUser = Auth.requireAdmin();
+// requireAdmin already redirects if unauthorized; stop script here if no user
+if (!adminUser) { document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#aaa;font-family:sans-serif;">Redirigiendo…</div>'; throw new Error('No autorizado'); }
+
+setupSidebarToggle();
+setupLogoutBtn();
+renderUserBadge(adminUser, 'sidebar-user-badge');
+
+const toggleBtn = document.getElementById('sidebar-toggle');
+if (window.innerWidth <= 900) toggleBtn.style.display = 'block';
+window.addEventListener('resize', () => { toggleBtn.style.display = window.innerWidth <= 900 ? 'block' : 'none'; });
+
+// ── TABS
+function showAdminTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  const link = document.querySelector(`[data-tab="${name}"]`);
+  if (link) link.classList.add('active');
+  const labels = { 'overview-admin':'Dashboard', members:'Socios', 'routines-admin':'Rutinas', 'payments-admin':'Pagos', 'merch-admin':'Merch', caja:'Corte de Caja' };
+  document.getElementById('bc-current').textContent = labels[name] || name;
+  if (name === 'overview-admin') initOverview();
+  if (name === 'members')        renderMembers();
+  if (name === 'routines-admin') renderRoutinesAdmin();
+  if (name === 'payments-admin') renderPaymentsAdmin();
+  if (name === 'merch-admin')    renderMerchAdmin();
+  if (name === 'caja')           renderCaja();
+}
+document.querySelectorAll('.sidebar-link[data-tab]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); showAdminTab(l.dataset.tab); }));
+
+// ── MODALS
+function openModal(id)  { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); }));
+
+// ══ OVERVIEW
+function initOverview() {
+  const now  = new Date();
+  const name = adminUser ? adminUser.fullName.split(' ')[0] : 'Admin';
+  document.getElementById('admin-greeting').textContent = `Bienvenido, ${name} 👋`;
+  document.getElementById('admin-date').textContent = now.toLocaleDateString('es-MX', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const members    = Users.members();
+  const today      = getTodayStr();
+  const [y, m]     = today.split('-').map(Number);
+  const payMonth   = Payments.totalMonth(y, m);
+  const salesMonth = Sales.totalMonth(y, m);
+  const attToday   = Attendance.all().filter(a => a.date === today).length;
+  const pendPay    = members.filter(u => daysUntil(u.nextPayment) <= 5).length;
+
+  // ── Stats cards (always pure HTML — no external dep)
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-info"><div class="stat-value">${members.length}</div><div class="stat-label">Socios activos</div></div></div>
+    <div class="stat-card"><div class="stat-icon">💳</div><div class="stat-info"><div class="stat-value">${formatCurrency(payMonth)}</div><div class="stat-label">Mensualidades este mes</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🛍️</div><div class="stat-info"><div class="stat-value">${formatCurrency(salesMonth)}</div><div class="stat-label">Ventas merch este mes</div></div></div>
+    <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-info"><div class="stat-value">${attToday}</div><div class="stat-label">Ingresos hoy</div></div></div>
+    <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-info"><div class="stat-value" style="color:${pendPay>0?'var(--warning)':'var(--success)'};">${pendPay}</div><div class="stat-label">Pagos por vencer</div></div></div>
+    <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-info"><div class="stat-value">${formatCurrency(payMonth + salesMonth)}</div><div class="stat-label">Total ingresos mes</div></div></div>`;
+
+  // ── Income chart — PURE CSS/HTML bars (no Chart.js CDN needed)
+  const chartData = [];
+  for (let i = 5; i >= 0; i--) {
+    const d  = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const my = d.getFullYear(), mm = d.getMonth() + 1;
+    chartData.push({
+      label: monthName(mm).substring(0, 3),
+      value: Payments.totalMonth(my, mm) + Sales.totalMonth(my, mm)
+    });
+  }
+  const maxVal = Math.max(...chartData.map(d => d.value), 1);
+  const canvas = document.getElementById('income-chart');
+  canvas.style.display = 'none'; // hide empty canvas
+  // Remove any previous bar chart
+  const prev = canvas.nextElementSibling;
+  if (prev && prev.dataset.barChart) prev.remove();
+  const barChart = document.createElement('div');
+  barChart.dataset.barChart = '1';
+  barChart.style.cssText = 'display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:8px;';
+  barChart.innerHTML = chartData.map(d => {
+    const h   = Math.max(Math.round((d.value / maxVal) * 130), 4);
+    const lbl = d.value > 0 ? `${(d.value/1000).toFixed(1)}k` : '—';
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;">
+      <div style="font-size:0.62rem;color:#aaa;white-space:nowrap;">${lbl}</div>
+      <div style="width:100%;background:linear-gradient(180deg,#e8321a,#c42810);border-radius:4px 4px 0 0;height:${h}px;transition:height 0.4s ease;"></div>
+      <div style="font-size:0.7rem;color:#888;">${d.label}</div>
+    </div>`;
+  }).join('');
+  canvas.insertAdjacentElement('afterend', barChart);
+
+  // ── Recent check-ins
+  const recent = Attendance.all().sort((a,b) => b.timestamp - a.timestamp).slice(0, 8);
+  document.getElementById('recent-checkins').innerHTML = recent.length === 0
+    ? `<div style="padding:20px;text-align:center;color:var(--text-muted);">
+         <div style="font-size:2rem;margin-bottom:8px;">📭</div>
+         <div style="font-size:0.88rem;">Sin ingresos recientes</div>
+         <div style="font-size:0.78rem;margin-top:4px;">Los check-ins del día aparecerán aquí</div>
+       </div>`
+    : recent.map(a => {
+        const u = Users.get(a.userId);
+        return `<div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--radius-md);background:var(--bg-secondary);">
+          ${u ? avatarHTML(u,'avatar-sm') : '<div class="avatar avatar-sm avatar-placeholder">?</div>'}
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u ? u.fullName.split(' ').slice(0,2).join(' ') : 'Desconocido'}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">${formatDateShort(a.date)} · ${a.time || '—'}</div>
+          </div>
+          <span class="badge badge-success">✅</span>
+        </div>`;
+      }).join('');
+}
+
+// ══ MEMBERS
+function renderMembers(filter = '') {
+  const members = Users.members().filter(u =>
+    filter === '' || u.fullName.toLowerCase().includes(filter.toLowerCase()) || u.username.toLowerCase().includes(filter.toLowerCase())
+  );
+  document.getElementById('members-list').innerHTML = members.length === 0
+    ? '<div style="padding:32px;text-align:center;color:var(--text-muted);">Sin socios registrados.</div>'
+    : members.map(u => {
+        const lastAtt = Attendance.forUser(u.id)[0];
+        const dPay = daysUntil(u.nextPayment);
+        return `
+          <div class="member-row">
+            ${avatarHTML(u, 'avatar-sm')}
+            <div class="member-name-col">
+              <div class="member-name">${u.fullName}</div>
+              <div class="member-username">@${u.username}</div>
+            </div>
+            <div>${getObjectiveIcon(u.objective)} <span style="font-size:0.82rem;color:var(--text-secondary);">${getObjectiveLabel(u.objective)}</span></div>
+            <div><span class="badge ${dPay <= 0 ? 'badge-error' : dPay <= 7 ? 'badge-warning' : 'badge-success'}">${dPay <= 0 ? 'Vencido' : dPay + 'd'}</span></div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">${lastAtt ? formatDateShort(lastAtt.date) : '—'}</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="showMemberDetail('${u.id}')">👁</button>
+              <button class="btn btn-primary btn-sm" onclick="quickAssignRoutine('${u.id}')">📋</button>
+            </div>
+          </div>`;
+      }).join('');
+}
+function filterMembers(v) { renderMembers(v); }
+
+function showMemberDetail(uid) {
+  const u   = Users.get(uid);
+  const pays = Payments.forUser(uid);
+  const atts  = Attendance.forUser(uid);
+  const ws    = Weights.forUser(uid);
+  const lastW = ws[ws.length - 1];
+  document.getElementById('member-detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+      ${avatarHTML(u, 'avatar-lg')}
+      <div>
+        <div style="font-size:1.2rem;font-weight:700;">${u.fullName}</div>
+        <div style="color:var(--text-muted);font-size:0.85rem;">@${u.username}</div>
+        <div class="profile-meta" style="margin-top:6px;">
+          <span class="badge badge-success">${u.isActive ? '● Activo' : '● Inactivo'}</span>
+          <span class="badge badge-accent">${getObjectiveLabel(u.objective)}</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:10px;margin-bottom:16px;">
+      <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;">
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">PESO ACTUAL</div>
+        <div style="font-size:1.4rem;font-weight:700;">${lastW ? lastW.weight + ' kg' : '—'}</div>
+      </div>
+      <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;">
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">ASISTENCIAS TOTAL</div>
+        <div style="font-size:1.4rem;font-weight:700;">${atts.length}</div>
+      </div>
+      <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;">
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">ESTATURA</div>
+        <div style="font-size:1.4rem;font-weight:700;">${u.height ? u.height + ' cm' : '—'}</div>
+      </div>
+      <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;">
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">PAGOS</div>
+        <div style="font-size:1.4rem;font-weight:700;">${pays.length}</div>
+      </div>
+    </div>
+    <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.8;">
+      📧 ${u.email || '—'}<br>
+      📅 Socio desde ${formatDate(u.memberSince)}<br>
+      💳 Próximo pago: ${formatDate(u.nextPayment)}<br>
+      💰 Método: ${capitalizeWords(u.paymentMethod || '—')}
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="closeModal('member-detail-modal');showAdminTab('payments-admin');openPayModal('${uid}')">Registrar Pago</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('member-detail-modal');quickAssignRoutine('${uid}')">Asignar Rutina</button>
+    </div>`;
+  openModal('member-detail-modal');
+}
+
+// ══ ROUTINES ADMIN
+// DIAS already declared in storage.js — use it directly (no redeclaration)
+// const DIAS = ['lunes','martes','miercoles','jueves','viernes','sabado','domingo'];
+const DIAS_ES = { lunes:'Lunes',martes:'Martes',miercoles:'Miércoles',jueves:'Jueves',viernes:'Viernes',sabado:'Sábado',domingo:'Domingo' };
+let editingRoutineId = null;
+let routineDaysData  = {};
+
+function renderRoutinesAdmin() {
+  const routines = Routines.all();
+  document.getElementById('routines-list').innerHTML = routines.length === 0
+    ? '<div class="card" style="text-align:center;color:var(--text-muted);">No hay rutinas creadas. Crea la primera.</div>'
+    : routines.map(r => {
+        const assigneeLabel = r.assignedTo === 'all' ? '👥 Todos los socios' : (() => { const u = Users.get(r.assignedTo); return u ? `👤 ${u.fullName}` : 'Desconocido'; })();
+        const exCount = DIAS.reduce((s,d) => s + (r.days[d] || []).length, 0);
+        return `
+          <div class="card" style="margin-bottom:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="font-weight:700;font-size:1rem;">${r.name}</div>
+                <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${assigneeLabel} · ${exCount} ejercicios en total</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-outline btn-sm" onclick="editRoutine('${r.id}')">✏️ Editar</button>
+                <button class="btn btn-sm" style="background:rgba(239,68,68,0.12);color:var(--error);border:1px solid rgba(239,68,68,0.3);" onclick="deleteRoutine('${r.id}')">🗑️</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+}
+
+function openRoutineModal(id = null) {
+  editingRoutineId = id;
+  const r = id ? Routines.get(id) : null;
+  document.getElementById('routine-modal-title').textContent = r ? 'Editar Rutina' : 'Nueva Rutina';
+  document.getElementById('r-name').value = r ? r.name : '';
+
+  // Populate assignee dropdown
+  const sel = document.getElementById('r-assignee');
+  sel.innerHTML = '<option value="all">👥 Todos los socios</option>' +
+    Users.members().map(u => `<option value="${u.id}">${u.fullName}</option>`).join('');
+  if (r) sel.value = r.assignedTo;
+
+  // Days editor
+  routineDaysData = r ? JSON.parse(JSON.stringify(r.days)) : Object.fromEntries(DIAS.map(d => [d,[]]));
+  renderDaysEditor();
+  openModal('routine-modal');
+}
+
+function quickAssignRoutine(uid) {
+  openRoutineModal();
+  document.getElementById('r-assignee').value = uid;
+}
+
+function renderDaysEditor() {
+  document.getElementById('routine-days-editor').innerHTML = DIAS.map(d => `
+    <div class="day-editor">
+      <div class="day-editor-header" onclick="toggleDayEdit('${d}')">
+        <span style="font-weight:600;">${DIAS_ES[d]}</span>
+        <span style="font-size:0.78rem;color:var(--text-muted);">${(routineDaysData[d]||[]).length} ejercicio(s) ▾</span>
+      </div>
+      <div class="day-editor-body" id="day-edit-${d}">
+        <div id="exercises-${d}"></div>
+        <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="addExercise('${d}')">＋ Agregar ejercicio</button>
+      </div>
+    </div>`).join('');
+  DIAS.forEach(d => { renderExercises(d); });
+}
+
+function toggleDayEdit(d) {
+  const body = document.getElementById(`day-edit-${d}`);
+  body.classList.toggle('open');
+}
+
+function renderExercises(d) {
+  const container = document.getElementById(`exercises-${d}`);
+  const exs = routineDaysData[d] || [];
+  container.innerHTML = exs.map((ex, i) => `
+    <div class="exercise-inputs">
+      <input class="form-control" value="${ex.exercise}" placeholder="Ejercicio" onchange="updateEx('${d}',${i},'exercise',this.value)">
+      <input class="form-control" type="number" value="${ex.sets}" min="1" placeholder="Series" onchange="updateEx('${d}',${i},'sets',+this.value)">
+      <input class="form-control" type="number" value="${ex.reps}" min="1" placeholder="Reps" onchange="updateEx('${d}',${i},'reps',+this.value)">
+      <input class="form-control rest-input" value="${ex.rest}" placeholder="Descanso" onchange="updateEx('${d}',${i},'rest',this.value)">
+      <button class="ex-remove" onclick="removeEx('${d}',${i})">✕</button>
+    </div>`).join('') || '<p style="font-size:0.82rem;color:var(--text-muted);padding:6px;">Día de descanso. Agrega ejercicios con el botón.</p>';
+}
+
+function addExercise(d) {
+  if (!routineDaysData[d]) routineDaysData[d] = [];
+  routineDaysData[d].push({ exercise:'', sets:3, reps:12, rest:'60s', notes:'' });
+  renderExercises(d);
+  document.getElementById(`day-edit-${d}`).classList.add('open');
+}
+function removeEx(d, i) { routineDaysData[d].splice(i,1); renderExercises(d); }
+function updateEx(d, i, field, val) { if (routineDaysData[d]?.[i]) routineDaysData[d][i][field] = val; }
+
+function saveRoutineModal() {
+  const name     = document.getElementById('r-name').value.trim();
+  const assignee = document.getElementById('r-assignee').value;
+  if (!name) { showNotification('Ingresa un nombre para la rutina','error'); return; }
+  Routines.save({
+    id: editingRoutineId || generateId('rtn'),
+    name, assignedTo: assignee,
+    days: routineDaysData,
+    createdBy: adminUser.id
+  });
+  closeModal('routine-modal');
+  renderRoutinesAdmin();
+  showNotification('Rutina guardada ✅','success');
+}
+
+function editRoutine(id) { openRoutineModal(id); }
+function deleteRoutine(id) {
+  if (!confirm('¿Eliminar esta rutina?')) return;
+  Routines.delete(id);
+  renderRoutinesAdmin();
+  showNotification('Rutina eliminada','warning');
+}
+
+// ══ PAYMENTS ADMIN
+function renderPaymentsAdmin() {
+  const now  = new Date();
+  const y    = now.getFullYear(), m = now.getMonth() + 1;
+  const pays = Payments.all().sort((a,b) => b.date.localeCompare(a.date));
+  const total = Payments.totalMonth(y, m);
+  const pend  = Users.members().filter(u => daysUntil(u.nextPayment) <= 7).length;
+
+  document.getElementById('pay-admin-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">💳</div><div class="stat-info"><div class="stat-value">${formatCurrency(total)}</div><div class="stat-label">Ingresos este mes</div></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-info"><div class="stat-value">${pays.filter(p => p.date.startsWith(y+'-'+String(m).padStart(2,'0'))).length}</div><div class="stat-label">Pagos este mes</div></div></div>
+    <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-info"><div class="stat-value" style="color:var(--warning);">${pend}</div><div class="stat-label">Por vencer (7 días)</div></div></div>`;
+
+  document.getElementById('payments-admin-list').innerHTML = pays.length === 0
+    ? '<div style="padding:24px;text-align:center;color:var(--text-muted);">Sin pagos registrados.</div>'
+    : pays.map(p => {
+        const u = Users.get(p.userId);
+        return `<div style="display:grid;grid-template-columns:48px 2fr 1fr 1fr 80px;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);align-items:center;font-size:0.88rem;">
+          ${u ? avatarHTML(u,'avatar-sm') : '<div class="avatar avatar-sm avatar-placeholder">?</div>'}
+          <div style="font-weight:500;">${u ? u.fullName : 'Desconocido'}</div>
+          <div style="color:var(--text-secondary);">${formatDateShort(p.date)}</div>
+          <div><span class="badge ${p.method==='tarjeta'?'badge-info':'badge-success'}">${p.method==='tarjeta'?'💳 Tarjeta':'💵 Efectivo'}</span></div>
+          <div style="font-weight:700;color:var(--accent);">${formatCurrency(p.amount)}</div>
+        </div>`;
+      }).join('');
+}
+
+function openPayModal(uid = null) {
+  const sel = document.getElementById('pay-member-sel');
+  sel.innerHTML = Users.members().map(u => `<option value="${u.id}" ${u.id===uid?'selected':''}>${u.fullName}</option>`).join('');
+  document.getElementById('pay-date').value = getTodayStr();
+  document.getElementById('pay-method').value = 'tarjeta';
+  document.getElementById('pay-amount').value = 389;
+  document.getElementById('pay-notes').value = 'Mensualidad';
+  openModal('pay-modal');
+}
+
+document.getElementById('pay-method').addEventListener('change', function() {
+  document.getElementById('pay-amount').value = this.value === 'tarjeta' ? 389 : 350;
+});
+
+function savePay() {
+  const uid    = document.getElementById('pay-member-sel').value;
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  const method = document.getElementById('pay-method').value;
+  const date   = document.getElementById('pay-date').value;
+  const notes  = document.getElementById('pay-notes').value;
+  if (!uid || !amount || !date) { showNotification('Completa todos los campos','error'); return; }
+  Payments.save({ userId: uid, amount, method, date, month: date.substring(0,7), notes });
+  // Update member next payment
+  const u = Users.get(uid);
+  if (u) { u.nextPayment = addMonths(date,1); Users.save(u); }
+  closeModal('pay-modal');
+  renderPaymentsAdmin();
+  showNotification('Pago registrado ✅','success');
+}
+
+// ══ MERCH ADMIN
+function renderMerchAdmin() {
+  // Products
+  const prods = Products.all();
+  document.getElementById('prod-list').innerHTML = prods.length === 0
+    ? '<p style="color:var(--text-muted);">Sin productos. Agrega el primero.</p>'
+    : prods.map(p => `
+        <div class="prod-manage-card">
+          <img class="prod-manage-img" src="${p.image||''}" alt="${p.name}" onerror="this.style.background='var(--bg-secondary)'">
+          <div class="prod-manage-body">
+            <div class="prod-manage-name">${p.name}</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;">${p.category} · Stock: ${p.stock}</div>
+            <div class="prod-manage-price">${formatCurrency(p.price)}</div>
+            <div class="prod-manage-actions">
+              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openSaleModal('${p.id}')">💰 Vender</button>
+              <button class="btn btn-sm" style="background:rgba(239,68,68,0.1);color:var(--error);border:1px solid rgba(239,68,68,0.3);" onclick="deleteProd('${p.id}')">🗑️</button>
+            </div>
+          </div>
+        </div>`).join('');
+
+  // Sales
+  const sales = Sales.all().sort((a,b) => b.date.localeCompare(a.date)).slice(0,20);
+  document.getElementById('sales-list').innerHTML = sales.length === 0
+    ? '<div style="padding:24px;text-align:center;color:var(--text-muted);">Sin ventas registradas.</div>'
+    : sales.map(s => `
+        <div class="sale-row">
+          <div style="font-weight:500;">${s.productName}</div>
+          <div style="color:var(--text-secondary);font-size:0.82rem;">${formatDateShort(s.date)}</div>
+          <div style="color:var(--text-secondary);">×${s.quantity}</div>
+          <div style="font-weight:700;color:var(--accent);">${formatCurrency(s.total)}</div>
+        </div>`).join('');
+}
+
+function openProdModal() { openModal('prod-modal'); }
+function saveProd() {
+  const name  = document.getElementById('prod-name').value.trim();
+  const price = parseFloat(document.getElementById('prod-price').value);
+  const stock = parseInt(document.getElementById('prod-stock').value);
+  const cat   = document.getElementById('prod-cat').value;
+  const desc  = document.getElementById('prod-desc').value;
+  if (!name || !price) { showNotification('Completa nombre y precio','error'); return; }
+  Products.save({ id: generateId('prod'), name, price, stock: stock||0, category: cat, description: desc, image: cat === 'ropa' ? 'assets/playera_negra.jpg' : 'assets/termo.jpg' });
+  closeModal('prod-modal');
+  renderMerchAdmin();
+  showNotification('Producto agregado ✅','success');
+  ['prod-name','prod-price','prod-desc'].forEach(id => document.getElementById(id).value = '');
+}
+function deleteProd(id) {
+  if (!confirm('¿Eliminar este producto?')) return;
+  Products.delete(id);
+  renderMerchAdmin();
+  showNotification('Producto eliminado','warning');
+}
+
+function openSaleModal(prodId = null) {
+  const prods = Products.all();
+  const sel   = document.getElementById('sale-prod');
+  sel.innerHTML = prods.map(p => `<option value="${p.id}" data-price="${p.price}" ${p.id===prodId?'selected':''}>${p.name} — ${formatCurrency(p.price)}</option>`).join('');
+  document.getElementById('sale-qty').value = 1;
+  updateSalePrice();
+  openModal('sale-modal');
+}
+function updateSalePrice() {
+  const sel   = document.getElementById('sale-prod');
+  const opt   = sel.options[sel.selectedIndex];
+  const price = parseFloat(opt?.dataset.price || 0);
+  const qty   = parseInt(document.getElementById('sale-qty').value) || 1;
+  document.getElementById('sale-price').value = price;
+  document.getElementById('sale-total').textContent = formatCurrency(price * qty);
+}
+function saveSale() {
+  const sel   = document.getElementById('sale-prod');
+  const opt   = sel.options[sel.selectedIndex];
+  const pid   = sel.value;
+  const pname = opt ? opt.textContent.split(' — ')[0] : '';
+  const qty   = parseInt(document.getElementById('sale-qty').value) || 1;
+  const price = parseFloat(document.getElementById('sale-price').value) || 0;
+  if (!pid || !price) { showNotification('Selecciona un producto','error'); return; }
+  Sales.save({ productId: pid, productName: pname, quantity: qty, price, total: qty * price, date: getTodayStr() });
+  closeModal('sale-modal');
+  renderMerchAdmin();
+  renderCaja();
+  showNotification(`Venta registrada: ${formatCurrency(qty * price)} ✅`,'success');
+}
+
+// ══ CAJA
+function renderCaja() {
+  const today     = getTodayStr();
+  const now       = new Date();
+  const y = now.getFullYear(), m = now.getMonth() + 1;
+  const paysToday = Payments.all().filter(p => p.date === today);
+  const salesToday = Sales.byDate(today);
+  const paysMonth  = Payments.byMonth(y, m);
+  const salesMonth = Sales.byMonth(y, m);
+  const totalDay   = paysToday.reduce((s,p) => s+p.amount,0) + salesToday.reduce((s,s2) => s+s2.total,0);
+  const totalMonth = paysMonth.reduce((s,p) => s+p.amount,0) + salesMonth.reduce((s,s2) => s+s2.total,0);
+
+  document.getElementById('caja-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">💳</div><div class="stat-info"><div class="stat-value">${formatCurrency(paysToday.reduce((s,p)=>s+p.amount,0))}</div><div class="stat-label">Mensualidades hoy</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🛍️</div><div class="stat-info"><div class="stat-value">${formatCurrency(salesToday.reduce((s,s2)=>s+s2.total,0))}</div><div class="stat-label">Ventas merch hoy</div></div></div>
+    <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-info"><div class="stat-value">${formatCurrency(paysMonth.reduce((s,p)=>s+p.amount,0))}</div><div class="stat-label">Mensualidades mes</div></div></div>
+    <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-info"><div class="stat-value">${formatCurrency(salesMonth.reduce((s,s2)=>s+s2.total,0))}</div><div class="stat-label">Ventas mes</div></div></div>`;
+
+  document.getElementById('caja-today').textContent = formatCurrency(totalDay);
+  document.getElementById('caja-today-detail').textContent = `${paysToday.length} pagos · ${salesToday.length} ventas`;
+  document.getElementById('caja-month').textContent = formatCurrency(totalMonth);
+  document.getElementById('caja-month-detail').textContent = `${paysMonth.length} pagos · ${salesMonth.length} ventas`;
+
+  const all = [
+    ...paysToday.map(p => ({ type:'💳 Mensualidad', desc: Users.get(p.userId)?.fullName || '—', amount: p.amount })),
+    ...salesToday.map(s => ({ type:'🛍️ Merch',       desc: s.productName + ` ×${s.quantity}`,   amount: s.total }))
+  ];
+  document.getElementById('caja-breakdown-content').innerHTML = all.length === 0
+    ? '<p style="color:var(--text-muted);text-align:center;">Sin movimientos hoy.</p>'
+    : all.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div><span style="font-size:0.78rem;color:var(--text-muted);">${x.type}</span><div style="font-size:0.9rem;font-weight:500;">${x.desc}</div></div>
+        <div style="font-weight:700;color:var(--success);">${formatCurrency(x.amount)}</div>
+      </div>`).join('');
+}
+
+function printCaja() {
+  window.print();
+}
+
+// ── RESET DEMO DATA
+function resetDemoData() {
+  if (!confirm('¿Restablecer todos los datos demo? Esto reiniciará socios, rutinas, pagos y ventas de ejemplo. Tu sesión se mantendrá.')) return;
+  localStorage.removeItem('gym_v3');
+  localStorage.removeItem('gym_v2');
+  localStorage.removeItem('gym_initialized');
+  localStorage.removeItem('gym_users');
+  localStorage.removeItem('gym_weights');
+  localStorage.removeItem('gym_attendance');
+  localStorage.removeItem('gym_routines');
+  localStorage.removeItem('gym_payments');
+  localStorage.removeItem('gym_products');
+  localStorage.removeItem('gym_sales');
+  initDB();
+  showNotification('✅ Datos demo restablecidos. Recargando…','success');
+  setTimeout(() => location.reload(), 1200);
+}
+
+// ── INIT
+try { initOverview(); }   catch(e) { console.error('initOverview error:', e); }
+try { renderMembers(); }  catch(e) { console.error('renderMembers error:', e); }
+// Ensure the active tab is shown correctly on first load
+try { showAdminTab('overview-admin'); } catch(e) { console.error('showAdminTab error:', e); }
+</script>
+</body>
+</html>
